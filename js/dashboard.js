@@ -23,6 +23,9 @@ const fmtN   = n => Number(n).toLocaleString('nl-NL');
 const nlDat  = s => new Date(s).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
 const nlDatTijd = s => new Date(s).toLocaleString('nl-NL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Kalenderjaar in Amsterdamse tijd (net als de server). VP slaat tijden in UTC op, dus een incident
+// op 31-12 23:58 UTC = 01-01 00:58 Amsterdam hoort in het Amsterdamse jaar — anders telt het een jaar te vroeg.
+const jaarAms = d => Number(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric'}).format(d instanceof Date ? d : new Date(d)));
 
 const tip = $("#tip");
 function toonTip(e,t){ if(!tip)return; tip.textContent=t; tip.hidden=false; tip.style.left=Math.max(8,Math.min(e.clientX+12,innerWidth-tip.offsetWidth-8))+"px"; tip.style.top=(e.clientY-38)+"px"; }
@@ -315,8 +318,7 @@ function widgets(){
         const funcs=tekortFuncties(g.d,g.a,g.b);
         const niveau=tierMode?TIERNAAM[Math.round(g.lo)]:g.lo+"%";
         et.innerHTML=`<div class="et-kop"><div><div class="et-wanneer">${DAG[g.d]} ${String(g.a).padStart(2,"0")}:00–${String(g.b).padStart(2,"0")}:00</div><div class="et-sub">eerstvolgende moment onder de ondergrens</div></div><span class="et-niveau">${niveau}</span></div>`
-          + (funcs.length?`<div class="et-funcs">`+funcs.map(f=>`<span class="et-func">${esc(f.lab)} <b>${String(f.mn).replace('.',',')}/${f.eis}</b></span>`).join('')+`</div>`:'')
-          + `<p class="uitleg" style="margin:10px 0 0">Kijk in Pre-Com of hier nog iemand bij kan.</p>`;
+          + (funcs.length?`<div class="et-funcs">`+funcs.map(f=>`<span class="et-func">${esc(f.lab)} <b>${String(f.mn).replace('.',',')}/${f.eis}</b></span>`).join('')+`</div>`:'');
       }
     } else et.innerHTML='';
   }
@@ -456,7 +458,7 @@ const kortMelding = s => {
 };
 
 function renderMijn(rows, corr){
-  const jaar = new Date().getFullYear();
+  const jaar = jaarAms(new Date());
   corr = corr || { toevoegen:[], verwijderen:[] };
   // Handmatige correcties (Excel-leidend):
   //  - verwijderen: VP-regels die niet in de NBL-Excel horen (OBL/buurpost) of een afwijkende status
@@ -496,7 +498,7 @@ function renderMijn(rows, corr){
   }
   rows = [...perKey.values(), ...losse];
   // Alleen het lopende jaar, nieuwste eerst.
-  rows = rows.filter(r=>r.incident && new Date(r.incident.begin_op).getFullYear()===jaar).slice()
+  rows = rows.filter(r=>r.incident && jaarAms(r.incident.begin_op)===jaar).slice()
     .sort((a,b)=> new Date(b.incident.begin_op||0) - new Date(a.incident.begin_op||0));
   const uitgerukt = rows.filter(r=> r.opkomst===3);
   const opgekomen = rows.filter(r=> r.opkomst===3 || r.opkomst===4);
