@@ -967,6 +967,7 @@ async function toggleMeldingen(){
   }catch(e){ await updateBelKnop(); }
 }
 bind('#meldingen-knop', 'click', toggleMeldingen);
+bind('#naar-nieuws', 'click', () => toonTab('nieuws'));
 
 function zichtbaarVoorMij(m){
   const doel = m.doelgroep || [];
@@ -1005,6 +1006,29 @@ function renderNieuws(){
   feed.querySelectorAll('[data-medit]').forEach(b => b.onclick = () => bewerkMed(Number(b.dataset.medit)));
   feed.querySelectorAll('[data-mdel]').forEach(b => b.onclick = () => verwijderMed(Number(b.dataset.mdel)));
   feed.querySelectorAll('[data-mlike]').forEach(b => b.onclick = () => toggleLike(Number(b.dataset.mlike)));
+  renderOverzichtNieuws();
+}
+
+/* De 3 meest recente berichten (zichtbaar voor mij) op de Overzicht-pagina, compact. */
+function renderOverzichtNieuws(){
+  const box = $('#overzicht-nieuws'); const sec = $('#sec-overzicht-nieuws');
+  if(!box) return;
+  const recent = mededelingen.filter(zichtbaarVoorMij)
+    .slice().sort((a,b) => new Date(b.aangemaakt_op||0) - new Date(a.aangemaakt_op||0))
+    .slice(0,3);
+  if(!recent.length){ if(sec) sec.hidden = true; box.innerHTML = ''; return; }
+  if(sec) sec.hidden = false;
+  box.innerHTML = recent.map(m => {
+    const dt = m.aangemaakt_op ? new Date(m.aangemaakt_op).toLocaleDateString('nl-NL',{day:'numeric',month:'short'}) : '';
+    const ongelezen = !gelezenSet.has(m.id);
+    const tekst = (m.inhoud || '').replace(/\s+/g,' ').trim();
+    return `<button type="button" class="ov-ber" data-ovber="${m.id}">
+      <span class="ov-ber-kop">${m.gepind?'📌 ':''}${esc(m.titel)}${ongelezen?' <span class="nieuw-stip" title="Nieuw"></span>':''}</span>
+      <span class="ov-ber-meta">${esc(dt)}${m.auteur_naam?' · '+esc(m.auteur_naam):''}</span>
+      ${tekst?`<span class="ov-ber-tekst">${esc(tekst)}</span>`:''}
+    </button>`;
+  }).join('');
+  box.querySelectorAll('[data-ovber]').forEach(b => b.onclick = () => toonTab('nieuws'));
 }
 
 function updateBadge(){
