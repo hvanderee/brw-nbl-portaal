@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261202f">
+<link rel="stylesheet" href="css/styles.css?v=20261202g">
 </head>
 <body>
 
@@ -107,6 +107,7 @@
       <button class="tabknop" data-tab="uitrukken" aria-selected="false">Uitrukken en opkomst</button>
       <button class="tabknop" data-tab="nieuws" aria-selected="false">Nieuws<span class="tab-badge" id="nieuws-badge" hidden></span></button>
       <button class="tabknop" data-tab="mijn" aria-selected="false">Mijn uitrukken</button>
+      <button class="tabknop" data-tab="handleiding" aria-selected="false">Handleiding</button>
     </div>
   </nav>
 
@@ -301,6 +302,72 @@
           <div class="kaart"><h3>Overzicht</h3><p class="uitleg">Al jouw uitrukken dit jaar, nieuwste eerst. “Uitgerukt” = met de TS mee; “Kazerne” = wel opgekomen, niet uitgerukt. De functie staat er alleen bij als je ook daadwerkelijk bent uitgerukt.</p>
             <div class="tabelwrap"><table class="besch"><thead><tr><th>Datum</th><th>Prio</th><th>Melding</th><th>Locatie</th><th>Mijn functie</th><th class="r">Opkomst</th></tr></thead><tbody id="mijn-body"></tbody></table></div>
             <p class="uitleg" style="margin:12px 0 0"><span class="hm-leg"></span> Geel gearceerd = handmatig aangevuld vanuit de opkomstdatabase, voor uitrukken die (nog) niet in Veiligheidspaspoort staan.</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===== Handleiding ===== -->
+      <div class="view" id="view-handleiding" hidden>
+        <section class="sectie">
+          <div class="sk"><h2>Handleiding — de app op je telefoon</h2></div>
+          <div class="kaart hl">
+            <p class="uitleg">Het dataportaal kun je als een echte app op je telefoon zetten. Je hoeft niets te downloaden uit een appstore — je bewaart de website op je beginscherm en opent hem met één tik. Zo kun je ook <b>meldingen</b> aanzetten bij een nieuw bericht of bijgewerkte uitrukgegevens. Zoek hieronder het kopje dat bij jouw telefoon past.</p>
+
+            <h3>iPhone of iPad — op je beginscherm zetten</h3>
+            <p class="uitleg">Dit moet met <b>Safari</b> (lukt niet via Chrome).</p>
+            <ol class="hl-stappen">
+              <li>Open <b>Safari</b> en ga naar het portaal.</li>
+              <li>Log een keer in, zodat je zeker weet dat je op de juiste pagina zit.</li>
+              <li>Tik onderin op het <b>deel-icoon</b> (vierkantje met pijltje omhoog). Zie je de balk niet? Tik één keer onderin het scherm.</li>
+              <li>Scrol naar beneden en tik op <b>Zet op beginscherm</b>.</li>
+              <li>Tik rechtsboven op <b>Voeg toe</b>.</li>
+              <li>Open het portaal voortaan via het icoon <b>Brandweer NBL</b> — niet meer via Safari.</li>
+            </ol>
+
+            <h3>iPhone — meldingen aanzetten</h3>
+            <p class="uitleg">Op de iPhone werken meldingen <b>alleen vanuit de geïnstalleerde app</b>. Open de app dus eerst via het icoon op je beginscherm.</p>
+            <ol class="hl-stappen">
+              <li>Open <b>Brandweer NBL</b> via het icoon.</li>
+              <li>Ga naar het tabblad <b>Nieuws</b>.</li>
+              <li>Tik bovenin op <b>🔔 Meldingen aan</b>.</li>
+              <li>Tik op <b>Sta toe</b> als je iPhone erom vraagt.</li>
+            </ol>
+            <p class="uitleg">Staat er <i>“Eerst op beginscherm zetten”</i> bij de knop? Dan opende je de app via Safari in plaats van via het icoon. Werkt op iOS 16.4 of nieuwer.</p>
+
+            <h3>Android — op je beginscherm zetten</h3>
+            <p class="uitleg">Dit doe je het makkelijkst met <b>Chrome</b>.</p>
+            <ol class="hl-stappen">
+              <li>Open <b>Chrome</b> en ga naar het portaal.</li>
+              <li>Log een keer in.</li>
+              <li>Verschijnt onderin <b>“App installeren”</b> / <b>“Toevoegen aan startscherm”</b>? Tik daarop.</li>
+              <li>Zo niet: tik rechtsboven op de <b>drie puntjes</b> → <b>App installeren</b> (of <b>Toevoegen aan startscherm</b>).</li>
+              <li>Bevestig met <b>Installeren</b>. Open het portaal voortaan via het icoon.</li>
+            </ol>
+
+            <h3>Android — meldingen aanzetten</h3>
+            <ol class="hl-stappen">
+              <li>Open <b>Brandweer NBL</b> via het icoon.</li>
+              <li>Ga naar <b>Nieuws</b> en tik op <b>🔔 Meldingen aan</b>.</li>
+              <li>Tik op <b>Toestaan</b>.</li>
+            </ol>
+            <p class="uitleg">Komt er niets binnen? Controleer in <b>Instellingen → Apps → Brandweer NBL → Meldingen</b> of meldingen aanstaan.</p>
+
+            <h3>Berichten lezen, liken en plaatsen</h3>
+            <p class="uitleg">Alle berichten staan onder <b>Nieuws</b>. Tik een bericht open om het te lezen. Onder elk bericht staat een <b>❤️ hartje</b> — tik erop om te laten zien dat je het gezien hebt. Wie schrijfrecht heeft, ziet bovenin de knop <b>Bericht plaatsen</b>: titel en tekst invullen, een doelgroep kiezen (alleen die mensen zien het en krijgen de melding), eventueel een foto toevoegen, en plaatsen. Schrijfrecht regel je als kwalificatie in Ledenbeheer.</p>
+
+            <h3>Welke meldingen krijg je?</h3>
+            <p class="uitleg">Een pushbericht komt bij een <b>nieuw nieuwsbericht</b> voor jouw doelgroep, en als de <b>uitrukgegevens zijn bijgewerkt</b> na een handmatige import.</p>
+            <p class="uitleg hl-let"><b>Let op — dit is géén alarmering.</b> Deze meldingen vervangen nooit de P2000/pager of de officiële alarmering. Reken voor opkomst en uitrukken altijd op je pager, niet op deze app.</p>
+
+            <h3>Problemen oplossen</h3>
+            <ul class="hl-faq">
+              <li><b>Geen knop “Meldingen aan”?</b> Op de iPhone verschijnt die alleen als je de app vanaf het beginscherm opent, niet in Safari.</li>
+              <li><b>Meldingen komen niet binnen?</b> Check: staat de knop op “aan”, staan meldingen aan in je telefooninstellingen, en is er sinds het aanzetten een bericht geplaatst?</li>
+              <li><b>Oude versie?</b> Sluit de app helemaal af en open hem opnieuw. Je hebt altijd automatisch de nieuwste versie.</li>
+              <li><b>Opnieuw beginnen?</b> Verwijder het icoon, zet de app opnieuw op je beginscherm en zet de meldingen opnieuw aan.</li>
+              <li><b>Nieuwe telefoon?</b> Installeer opnieuw en zet meldingen daar aan — meldingen gelden per apparaat.</li>
+            </ul>
+            <p class="uitleg">Kom je er niet uit? Vraag het even in de ploeg — één keer samen doorlopen is zo gebeurd.</p>
           </div>
         </section>
       </div>
@@ -569,11 +636,11 @@
 
 <div class="tip" id="tip" hidden></div>
 
-<script src="data.js?v=20261202f"></script>
-<script src="bezetting.js?v=20261202f"></script>
-<script src="beschikbaarheid.js?v=20261202f"></script>
-<script src="js/config.js?v=20261202f"></script>
-<script src="js/dashboard.js?v=20261202f"></script>
-<script type="module" src="js/auth.js?v=20261202f"></script>
+<script src="data.js?v=20261202g"></script>
+<script src="bezetting.js?v=20261202g"></script>
+<script src="beschikbaarheid.js?v=20261202g"></script>
+<script src="js/config.js?v=20261202g"></script>
+<script src="js/dashboard.js?v=20261202g"></script>
+<script type="module" src="js/auth.js?v=20261202g"></script>
 </body>
 </html>

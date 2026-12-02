@@ -427,3 +427,12 @@ td .em{color:var(--slate);font-size:13px}
 .knop-bel.aan{background:#E7F2EC;border-color:#9FCBB2;color:#1d6a43}
 .knop-bel:disabled{opacity:.7;cursor:default}
 .knop-bel .bel-icoon{font-size:14px;line-height:1}
+
+/* Handleiding-tab */
+.kaart.hl h3{margin:22px 0 6px;font-size:16px}
+.kaart.hl h3:first-of-type{margin-top:14px}
+.hl-stappen,.hl-faq{margin:6px 0 4px;padding-left:22px}
+.hl-stappen li{margin:4px 0;line-height:1.5}
+.hl-faq{list-style:none;padding-left:0}
+.hl-faq li{margin:8px 0;line-height:1.5;padding-left:14px;border-left:2px solid var(--line)}
+.hl-let{margin-top:8px;background:#FEF3F2;border:1px solid #F3C9C4;border-radius:9px;padding:10px 12px;color:#8a2a22}
