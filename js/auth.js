@@ -25,7 +25,7 @@ const inviteCode = new URLSearchParams(location.search).get('u');
 let herstelModus = (flow === 'recovery' || flow === 'invite') || !!inviteCode;
 
 /* ============ TABBLADEN ============ */
-const TABS = ['overzicht','beschikbaarheid','paraatheid','uitrukken','nieuws','mijn','handleiding'];
+const TABS = ['overzicht','beschikbaarheid','paraatheid','uitrukken','nieuws','mijn'];
 let tabHuidig = 'overzicht';
 function toonTab(naam){
   tabHuidig = naam;
