@@ -445,6 +445,21 @@ td .em{color:var(--slate);font-size:13px}
 .hl-faq li{margin:8px 0;line-height:1.5;padding-left:14px;border-left:2px solid var(--line)}
 .hl-let{margin-top:8px;background:#FEF3F2;border:1px solid #F3C9C4;border-radius:9px;padding:10px 12px;color:#8a2a22}
 
+/* --- Visuele handleiding met nagetekende telefoonschermen --- */
+.hl-plat-kop{font-family:var(--font-display);font-weight:700;font-size:20px;display:flex;align-items:center;gap:10px;margin:22px 0 2px}
+.hl-plat-badge{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;color:#fff;font-size:16px;flex:none}
+.hl-plat-ios{background:var(--ink)}
+.hl-plat-and{background:var(--groen)}
+.hl-stappen-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:12px 0 4px}
+@media(min-width:620px){.hl-stappen-grid{grid-template-columns:repeat(3,1fr)}}
+.hl-stap{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 10px 14px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.hl-stap .hl-tel{width:100%;max-width:140px;height:auto;display:block}
+.hl-nr{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;font-size:14px;font-family:var(--font-display);margin:10px 0 6px}
+.hl-cap{font-size:13px;line-height:1.45;color:var(--ink)}
+.hl-cap b{color:var(--ink)}
+.hl-tip{margin:10px 0 0;background:#F2F6F3;border:1px solid #CFE0D4;border-radius:10px;padding:10px 13px;color:#2b5e3f;font-size:14px}
+.hl-hr{height:1px;background:var(--line);border:0;margin:24px 0}
+
 /* Social-links op de inlogpagina (merk-paneel) */
 .a-social{display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}
 .a-social-txt{font-size:13px;opacity:.75}
