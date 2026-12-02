@@ -444,3 +444,10 @@ td .em{color:var(--slate);font-size:13px}
 .hl-faq{list-style:none;padding-left:0}
 .hl-faq li{margin:8px 0;line-height:1.5;padding-left:14px;border-left:2px solid var(--line)}
 .hl-let{margin-top:8px;background:#FEF3F2;border:1px solid #F3C9C4;border-radius:9px;padding:10px 12px;color:#8a2a22}
+
+/* Social-links op de inlogpagina (merk-paneel) */
+.a-social{display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+.a-social-txt{font-size:13px;opacity:.75}
+.a-soc{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.28);color:#fff;text-decoration:none;font-size:13px;font-weight:600;transition:background .15s,border-color .15s}
+.a-soc:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.55)}
+.a-soc svg{flex:none}
