@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261202b">
+<link rel="stylesheet" href="css/styles.css?v=20261202c">
 </head>
 <body>
 
@@ -534,6 +534,17 @@
       <div class="rij"><label for="med-titel-in">Titel</label><input id="med-titel-in" type="text" placeholder="bijv. Oefenavond verplaatst naar donderdag" required></div>
       <div class="rij"><label for="med-inhoud">Bericht</label><textarea id="med-inhoud" placeholder="Typ hier de mededeling…" required></textarea></div>
       <div class="rij"><label>Voor wie?</label><div class="doel-chips" id="med-doel"></div></div>
+      <div class="rij">
+        <label>Afbeelding <span class="van">— optioneel</span></label>
+        <div class="med-afb">
+          <input id="med-afb-file" type="file" accept="image/*" hidden>
+          <button type="button" class="knop-rand" id="med-afb-kies">Afbeelding kiezen</button>
+          <div class="med-afb-preview" id="med-afb-preview" hidden>
+            <img id="med-afb-img" alt="voorbeeld">
+            <button type="button" class="knop-rand rood" id="med-afb-weg">Verwijderen</button>
+          </div>
+        </div>
+      </div>
       <div class="med-vinkjes">
         <label class="check-inline"><input type="checkbox" id="med-belangrijk"> Belangrijk (rode accent)</label>
         <label class="check-inline"><input type="checkbox" id="med-gepind"> Vastpinnen (bovenaan)</label>
@@ -549,11 +560,11 @@
 
 <div class="tip" id="tip" hidden></div>
 
-<script src="data.js?v=20261202b"></script>
-<script src="bezetting.js?v=20261202b"></script>
-<script src="beschikbaarheid.js?v=20261202b"></script>
-<script src="js/config.js?v=20261202b"></script>
-<script src="js/dashboard.js?v=20261202b"></script>
-<script type="module" src="js/auth.js?v=20261202b"></script>
+<script src="data.js?v=20261202c"></script>
+<script src="bezetting.js?v=20261202c"></script>
+<script src="beschikbaarheid.js?v=20261202c"></script>
+<script src="js/config.js?v=20261202c"></script>
+<script src="js/dashboard.js?v=20261202c"></script>
+<script type="module" src="js/auth.js?v=20261202c"></script>
 </body>
 </html>

@@ -817,6 +817,7 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp
 /* ============ Nieuws / mededelingen ============ */
 let magNieuws = false, mijnUserId = null, mijnKwals = [];
 let mededelingen = [], gelezenSet = new Set(), nieuwsFilter = 'mij', doelKeuze = new Set();
+let likeCount = {}, likeMijn = new Set(), afbChosen = null;
 const KWALLABEL = Object.fromEntries(KWALS.map(([k,l]) => [k,l]));
 const doelLabel = k => k === 'iedereen' ? 'Iedereen' : (KWALLABEL[k] || k);
 
@@ -849,12 +850,15 @@ async function laadNieuws(email){
       // Nieuws-recht: beheerder, óf de kwalificatie 'nieuwsbeheer' op het eigen lid.
       magNieuws = (rolHuidig === 'beheerder') || !!(lid && lid.nieuwsbeheer);
     }
-    const [{ data: meds }, { data: gel }] = await Promise.all([
+    const [{ data: meds }, { data: gel }, { data: likes }] = await Promise.all([
       supabase.from('mededelingen').select('*').order('gepind',{ascending:false}).order('aangemaakt_op',{ascending:false}),
       supabase.from('mededeling_gelezen').select('mededeling_id'),
+      supabase.from('mededeling_like').select('mededeling_id,user_id'),
     ]);
     mededelingen = meds || [];
     gelezenSet = new Set((gel||[]).map(g => g.mededeling_id));
+    likeCount = {}; likeMijn = new Set();
+    for(const l of (likes||[])){ likeCount[l.mededeling_id] = (likeCount[l.mededeling_id]||0)+1; if(String(l.user_id)===String(mijnUserId)) likeMijn.add(l.mededeling_id); }
     // Knop "Bericht plaatsen" + filter tonen voor wie mag.
     $('#nieuw-bericht').hidden = !magNieuws;
     $('#nieuws-filter').hidden = !magNieuws;
@@ -888,11 +892,18 @@ function renderNieuws(){
       </div>
       <div class="b-meta">${esc(dt)}${m.auteur_naam?' · '+esc(m.auteur_naam):''}</div>
       <p class="b-body">${esc(m.inhoud).replace(/\n/g,'<br>')}</p>
-      <div class="b-rollen">${chips}</div>
+      ${m.afbeelding_url?`<img class="b-afbeelding" src="${esc(m.afbeelding_url)}" alt="">`:''}
+      <div class="b-voet">
+        <div class="b-rollen">${chips}</div>
+        <button class="hart${likeMijn.has(m.id)?' aan':''}" data-mlike="${m.id}" title="Vind ik leuk" aria-pressed="${likeMijn.has(m.id)}">
+          <span class="hart-icoon">${likeMijn.has(m.id)?'❤':'♡'}</span><span class="hart-n">${likeCount[m.id]||0}</span>
+        </button>
+      </div>
     </div>`;
   }).join('');
   feed.querySelectorAll('[data-medit]').forEach(b => b.onclick = () => bewerkMed(Number(b.dataset.medit)));
   feed.querySelectorAll('[data-mdel]').forEach(b => b.onclick = () => verwijderMed(Number(b.dataset.mdel)));
+  feed.querySelectorAll('[data-mlike]').forEach(b => b.onclick = () => toggleLike(Number(b.dataset.mlike)));
 }
 
 function updateBadge(){
@@ -913,11 +924,58 @@ async function markeerNieuwsGelezen(){
   }catch(e){}
 }
 
+/* --- Like (hartje): iedereen mag liken; eigen like via RLS --- */
+async function toggleLike(id){
+  if(!mijnUserId) return;
+  const liked = likeMijn.has(id);
+  if(liked){ likeMijn.delete(id); likeCount[id] = Math.max(0, (likeCount[id]||1) - 1); }
+  else { likeMijn.add(id); likeCount[id] = (likeCount[id]||0) + 1; }
+  renderNieuws();
+  try{
+    if(liked) await supabase.from('mededeling_like').delete().eq('mededeling_id', id).eq('user_id', mijnUserId);
+    else await supabase.from('mededeling_like').insert({ mededeling_id: id, user_id: mijnUserId });
+  }catch(e){ await laadNieuws(); }
+}
+
+/* --- Afbeelding in de composer: client-side verkleinen naar een data-URL --- */
+function verkleinAfbeelding(file, maxZijde, kwal){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      const s = Math.min(1, maxZijde / Math.max(w, h));
+      w = Math.round(w * s); h = Math.round(h * s);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      resolve(c.toDataURL('image/jpeg', kwal));
+    };
+    img.onerror = reject;
+    const fr = new FileReader();
+    fr.onload = () => { img.src = fr.result; };
+    fr.onerror = reject;
+    fr.readAsDataURL(file);
+  });
+}
+function toonAfbPreview(){
+  const pv = $('#med-afb-preview'); if(!pv) return;
+  if(afbChosen){ $('#med-afb-img').src = afbChosen; pv.hidden = false; }
+  else { $('#med-afb-img').removeAttribute('src'); pv.hidden = true; }
+}
+bind('#med-afb-kies', 'click', () => $('#med-afb-file').click());
+bind('#med-afb-weg', 'click', () => { afbChosen = null; const f = $('#med-afb-file'); if(f) f.value = ''; toonAfbPreview(); });
+bind('#med-afb-file', 'change', async e => {
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  melding('#med-status', 'Afbeelding verwerken…');
+  try{ afbChosen = await verkleinAfbeelding(f, 1000, 0.8); toonAfbPreview(); melding('#med-status',''); }
+  catch(err){ melding('#med-status', 'Kon de afbeelding niet laden.', 'fout'); }
+});
+
 /* --- Beheer: bericht plaatsen / bewerken / verwijderen (in een pop-up) --- */
 function resetMedForm(){
   $('#med-id').value = ''; $('#med-titel-in').value = ''; $('#med-inhoud').value = '';
   $('#med-belangrijk').checked = false; $('#med-gepind').checked = false;
   doelKeuze = new Set(['iedereen']); tekenDoelChips();
+  afbChosen = null; const ff = $('#med-afb-file'); if(ff) ff.value = ''; toonAfbPreview();
   $('#med-opslaan').textContent = 'Plaatsen';
   melding('#med-status','');
 }
@@ -944,6 +1002,7 @@ function bewerkMed(id){
   $('#med-belangrijk').checked = !!m.belangrijk;
   $('#med-gepind').checked = !!m.gepind;
   doelKeuze = new Set((m.doelgroep && m.doelgroep.length) ? m.doelgroep : ['iedereen']); tekenDoelChips();
+  afbChosen = m.afbeelding_url || null; toonAfbPreview();
   $('#med-opslaan').textContent = 'Bijwerken';
   $('#overlay-nieuws').hidden = false;
   $('#med-titel-in').focus();
@@ -956,7 +1015,8 @@ bind('#f-med', 'submit', async e => {
   if(!inhoud){ melding('#med-status','Bericht mag niet leeg zijn.', 'fout'); return; }
   const doelgroep = doelKeuze.size ? [...doelKeuze] : ['iedereen'];
   const mededeling = { id: $('#med-id').value || null, titel, inhoud, doelgroep,
-    belangrijk: $('#med-belangrijk').checked, gepind: $('#med-gepind').checked };
+    belangrijk: $('#med-belangrijk').checked, gepind: $('#med-gepind').checked,
+    afbeelding_url: afbChosen || null };
   $('#med-opslaan').disabled = true; melding('#med-status','Opslaan…');
   const { data, error } = await supabase.functions.invoke('ploeg_beheer', { body:{ action:'med_save', mededeling } });
   $('#med-opslaan').disabled = false;

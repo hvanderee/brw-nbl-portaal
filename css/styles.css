@@ -408,3 +408,15 @@ td .em{color:var(--slate);font-size:13px}
 
 .nieuws-acties{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 #overlay-nieuws .doel-chips{margin-top:2px}
+
+/* Nieuws: afbeelding in composer + bericht, en like-hartje */
+.med-afb{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.med-afb-preview{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.med-afb-preview img{max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line);display:block}
+#nieuws-feed .b-afbeelding{display:block;width:100%;max-height:420px;object-fit:cover;border-radius:12px;margin:0 0 12px;border:1px solid var(--line)}
+#nieuws-feed .b-voet{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#nieuws-feed .hart{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;color:var(--slate);cursor:pointer;flex:0 0 auto}
+#nieuws-feed .hart:hover{border-color:#F0B6AD}
+#nieuws-feed .hart.aan{border-color:var(--red-accessible);color:var(--red-accessible);background:#FFF5F3}
+#nieuws-feed .hart .hart-icoon{font-size:15px;line-height:1}
+#nieuws-feed .hart .hart-n{font-weight:700;min-width:8px}
