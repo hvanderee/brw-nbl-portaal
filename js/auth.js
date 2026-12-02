@@ -85,7 +85,18 @@ async function laadMijnUitrukken(){
       toevoegen:  (alle.toevoegen  || []).filter(t => String(t.user_id) === String(uid)),
       verwijderen:(alle.verwijderen|| []).filter(v => String(v.user_id) === String(uid)),
     };
-    window.NBLDash.renderMijn(rijen, corr);
+    // Eén regel per incident: wie op twéé eenheden/posten staat voor hetzelfde incident (bijv. mee
+    // vanuit een buurpost én "niet opgekomen" op de NBL-eenheid) zag 'm dubbel. We houden de regel met
+    // de hoogste status (mee op de TS > wel opgekomen/kazerne > niet opgekomen).
+    const RANG = { 3:3, 4:2, 1:1 };
+    const perInc = new Map(); const losse = [];
+    for(const r of rijen){
+      const g = r.incident && r.incident.gebeurtenis_id;
+      if(g == null){ losse.push(r); continue; }
+      const b = perInc.get(g);
+      if(!b || (RANG[r.opkomst]||0) > (RANG[b.opkomst]||0)) perInc.set(g, r);
+    }
+    window.NBLDash.renderMijn([...perInc.values(), ...losse], corr);
   }catch(e){ window.NBLDash.renderMijn([]); }
   finally{ mijnBezig = false; }
 }
