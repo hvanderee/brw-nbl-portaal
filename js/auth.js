@@ -64,7 +64,7 @@ async function laadMijnUitrukken(){
   try{
     const { data, error } = await supabase
       .from('vp_opkomst')
-      .select('user_id,opkomst,rol,eenheid_id,uitgerukt_op,terug_op,incident:vp_incidenten(gebeurtenis_id,nummer,begin_op,prioriteit,city_name,street_full,object_functie,classificatie)')
+      .select('user_id,opkomst,rol,eenheid_id,uitgerukt_op,terug_op,incident:vp_incidenten(gebeurtenis_id,nummer,begin_op,prioriteit,city_name,street_full,object_functie,classificatie,eenheden)')
       .order('id', { ascending:false });
     const rijen = error ? [] : (data || []);
     // Handmatige correcties (Excel-leidend) over de VP-data heen leggen, alleen voor het
@@ -85,12 +85,21 @@ async function laadMijnUitrukken(){
       toevoegen:  (alle.toevoegen  || []).filter(t => String(t.user_id) === String(uid)),
       verwijderen:(alle.verwijderen|| []).filter(v => String(v.user_id) === String(uid)),
     };
-    // Eén regel per incident: wie op twéé eenheden/posten staat voor hetzelfde incident (bijv. mee
-    // vanuit een buurpost én "niet opgekomen" op de NBL-eenheid) zag 'm dubbel. We houden de regel met
-    // de hoogste status (mee op de TS > wel opgekomen/kazerne > niet opgekomen).
+    // Buurpost-regels eruit: voor NBL telt alléén wat op een NBL-eenheid gebeurde (TS = …5231,
+    // VEB = …5221). Reed iemand mee vanuit een buurpost (bijv. Oud-Beijerland), dan is dat géén
+    // NBL-uitruk; op de NBL-eenheid staat 'ie dan "niet opgekomen", en dát hoort hier te staan.
+    const isNblEenheid = naam => /(5231|5221)$/.test(String(naam || ''));
+    const nblRijen = rijen.filter(r => {
+      if(r.eenheid_id == null) return true;                         // hele incident / onbekend: houden
+      const eenh = r.incident && Array.isArray(r.incident.eenheden) ? r.incident.eenheden : null;
+      if(!eenh) return true;                                        // geen eenheid-info: niet wegfilteren
+      const u = eenh.find(e => String(e.id) === String(r.eenheid_id));
+      return !u || isNblEenheid(u.eenheid_naam);                    // alleen een herkende buurpost valt af
+    });
+    // Eén regel per incident (NBL TS + VEB samen → één regel), hoogste status wint binnen NBL.
     const RANG = { 3:3, 4:2, 1:1 };
     const perInc = new Map(); const losse = [];
-    for(const r of rijen){
+    for(const r of nblRijen){
       const g = r.incident && r.incident.gebeurtenis_id;
       if(g == null){ losse.push(r); continue; }
       const b = perInc.get(g);
