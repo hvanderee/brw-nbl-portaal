@@ -323,24 +323,34 @@ function widgets(){
     } else et.innerHTML='';
   }
 
-  // --- Paraatheid onder (2): Smalste schakel (functie) ---
-  // Welke functie het minst vaak volledig bezet is = de zwakke plek, en meteen de opleidingsprioriteit.
-  const ss=$("#smalsteSchakel");
-  if(ss){
-    if(B&&B.dekking_per_rol&&B.dekking_per_rol.length){
-      const _r=B.dekking_per_rol.slice().sort((a,b)=>a.pct-b.pct);
-      const smal=_r[0];
-      const bars=_r.map(r=>{ const kl=r.pct>=100?'var(--groen)':(r.pct>=60?'var(--gold)':'var(--red-accessible)');
-        return `<div class="ss-rij"><span class="ss-lab">${esc(r.label)}</span><div class="ss-balk"><i style="width:${Math.max(2,r.pct)}%;background:${kl}"></i></div><span class="ss-pct">${r.pct}%</span></div>`; }).join('');
-      let kop;
-      if(smal.pct>=100){
-        kop=`<p class="geen"><b>Alle functies op orde.</b> Elke functie is de hele periode volledig bezet.</p>`;
-      }else{
-        kop=`<div class="ss-kop"><div class="ss-kop-lab">Smalste schakel: <b>${esc(smal.label)}</b></div><div class="ss-kop-pct">${smal.pct}% van de tijd volledig bezet</div></div>`
-          + `<p class="ss-opleiding">➜ Opleidingsprioriteit: <b>${esc(smal.label)}</b></p>`;
+  // --- Paraatheid onder (2): Opleidingsbehoefte (buitendienst per functie, cumulatief uit de log) ---
+  // Per functie het aantal kwartieren onder het minimum (bev 1, chauffeur 1, manschap 2), opgeteld
+  // over alle gelogde dagen. De functie met de meeste buitendienst-uren = grootste opleidingsbehoefte.
+  const ob=$("#opleidingsbehoefte");
+  if(ob){
+    const log = Array.isArray(window.NBL_BUITENDIENST) ? window.NBL_BUITENDIENST : [];
+    const vast = ['Bevelvoerder','Chauffeur TS','Manschap'];
+    const korteNaam = { 'Bevelvoerder':'Bevelvoerder', 'Chauffeur TS':'Chauffeur', 'Manschap':'Manschap' };
+    if(!log.length){
+      ob.innerHTML = `<p class="geen"><b>Meting is gestart.</b> Deze widget vult zich vanaf nu: elke dag wordt bijgehouden hoe vaak de post per functie onder het minimum zit. Over een paar weken geeft dit een betrouwbaar beeld van de opleidingsbehoefte.</p>`;
+    }else{
+      const som = {}; let dagen = new Set();
+      for(const r of log){ const f=r.functie; if(!som[f]) som[f]={onder:0,totaal:0}; som[f].onder += (r.minuten_onder_min||0); som[f].totaal += (r.minuten_gemeten||0); if(r.datum) dagen.add(r.datum); }
+      const rijen = vast.filter(f=>som[f]).map(f=>({ label: korteNaam[f]||f, uren: Math.round((som[f].onder/60)*10)/10, onder: som[f].onder }));
+      if(!rijen.length){ ob.innerHTML = `<p class="geen"><b>Nog geen buitendienst-momenten gelogd.</b> De post zat sinds de start van de meting niet onder het minimum.</p>`; }
+      else{
+        rijen.sort((a,b)=>b.onder-a.onder);
+        const maxU = Math.max(1, ...rijen.map(r=>r.uren));
+        const top = rijen[0];
+        const bars = rijen.map(r=>{ const kl = r.onder>0 ? (r===top?'var(--red-accessible)':'var(--gold)') : 'var(--groen)';
+          return `<div class="ss-rij"><span class="ss-lab">${esc(r.label)}</span><div class="ss-balk"><i style="width:${Math.max(2,Math.round(100*r.uren/maxU))}%;background:${kl}"></i></div><span class="ss-pct">${String(r.uren).replace('.',',')} u</span></div>`; }).join('');
+        const kop = top.onder>0
+          ? `<div class="ss-kop"><div class="ss-kop-lab">Grootste opleidingsbehoefte: <b>${esc(top.label)}</b></div><div class="ss-kop-pct">${String(top.uren).replace('.',',')} uur buitendienst</div></div>`
+          : `<p class="geen"><b>Geen buitendienst.</b> De post zat voor geen enkele functie onder het minimum.</p>`;
+        ob.innerHTML = kop + `<div class="ss-balken">${bars}</div>`
+          + `<p class="uitleg" style="margin:12px 0 0">Gemeten over ${dagen.size} dag${dagen.size===1?'':'en'}.</p>`;
       }
-      ss.innerHTML=kop+`<div class="ss-balken">${bars}</div>`;
-    } else ss.innerHTML='';
+    }
   }
   if(D.dagdeel) balken("dagdeel",D.dagdeel);
   if(D.prioriteit) balken("prioriteit",D.prioriteit);

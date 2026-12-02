@@ -269,6 +269,11 @@ async function laadBezetting(){
     const { data, error } = await supabase.from('bezetting').select('data').eq('id', 1).maybeSingle();
     if(!error && data && data.data) window.NBL_BEZETTING = data.data;
   }catch(e){ /* fallback: window.NBL_BEZETTING uit bezetting.js blijft staan */ }
+  // Buitendienst-log (cumulatief, per functie onder minimum) voor de opleidingsbehoefte-widget.
+  try{
+    const { data: bl } = await supabase.from('buitendienst_log').select('functie,minuten_onder_min,minuten_gemeten,datum');
+    window.NBL_BUITENDIENST = Array.isArray(bl) ? bl : [];
+  }catch(e){ window.NBL_BUITENDIENST = window.NBL_BUITENDIENST || []; }
 }
 
 /* Beschikbare uren (per lid) komen live uit Pre-Com via de dagelijkse Edge Function 'beschikbaarheid'.
