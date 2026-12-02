@@ -10,5 +10,7 @@ window.NBL_CONFIG = {
     ['chauffeur_veb', 'Chauffeur VEB'],
     ['verkenner_veb', 'Verkenner VEB'],
     ['asp_manschap',  'Asp. manschap'],
+    ['oefenleider',   'Oefenleider'],
+    ['wedstrijdploeg','Wedstrijdploeg'],
   ],
 };

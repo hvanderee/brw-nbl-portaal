@@ -20,12 +20,13 @@ const inviteCode = new URLSearchParams(location.search).get('u');
 let herstelModus = (flow === 'recovery' || flow === 'invite') || !!inviteCode;
 
 /* ============ TABBLADEN ============ */
-const TABS = ['overzicht','beschikbaarheid','paraatheid','uitrukken','mijn'];
+const TABS = ['overzicht','beschikbaarheid','paraatheid','uitrukken','nieuws','mijn'];
 let tabHuidig = 'overzicht';
 function toonTab(naam){
   tabHuidig = naam;
   TABS.forEach(t => { const v = $('#view-'+t); if(v) v.hidden = (t !== naam); });
   $$('.tabknop').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === naam)));
+  if(naam === 'nieuws') markeerNieuwsGelezen();
   if(naam === 'uitrukken' && window.NBLDash) window.NBLDash.tekenGrafieken();
   if(naam === 'mijn') laadMijnUitrukken();
   scrollTo(0,0);
@@ -151,16 +152,19 @@ $('#terug-knop').addEventListener('click', () => {
 async function naarApp(){
   const { data: { user } } = await supabase.auth.getUser();
   if(!user){ startAuth(); return; }
-  let naam = user.email, rol = 'lid';
-  const { data: prof } = await supabase.from('profielen').select('naam,rol,actief').eq('id', user.id).maybeSingle();
-  if(prof){ naam = prof.naam || naam; rol = prof.rol || 'lid';
+  let naam = user.email, rol = 'lid', nieuwsRecht = false;
+  const { data: prof } = await supabase.from('profielen').select('naam,rol,actief,nieuws_beheer').eq('id', user.id).maybeSingle();
+  if(prof){ naam = prof.naam || naam; rol = prof.rol || 'lid'; nieuwsRecht = prof.nieuws_beheer === true;
     if(prof.actief === false){ await supabase.auth.signOut(); startAuth('Je account is gedeactiveerd. Neem contact op met de beheerder.'); return; } }
   rolHuidig = rol;
+  mijnUserId = user.id;
+  magNieuws = (rol === 'beheerder') || nieuwsRecht;
   $('#wie-naam').textContent = naam;
   $('#wie-rol').textContent = rol === 'beheerder' ? 'Beheerder' : 'Lid';
   $('#beheer-knop').hidden = (rol !== 'beheerder');
   toon('#app');
   toonTab('overzicht');
+  laadNieuws(user.email);
   await laadBezetting();
   await laadBeschikbaarheidUren();
   await laadAggregaten();
@@ -808,3 +812,154 @@ supabase.auth.onAuthStateChange((event) => {
 });
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ============ Nieuws / mededelingen ============ */
+let magNieuws = false, mijnUserId = null, mijnKwals = [];
+let mededelingen = [], gelezenSet = new Set(), nieuwsFilter = 'mij', doelKeuze = new Set();
+const KWALLABEL = Object.fromEntries(KWALS.map(([k,l]) => [k,l]));
+const doelLabel = k => k === 'iedereen' ? 'Iedereen' : (KWALLABEL[k] || k);
+
+// Doelgroep-chips in het beheerblok opbouwen (Iedereen + alle kwalificaties).
+(function bouwDoelChips(){
+  const box = $('#med-doel'); if(!box) return;
+  const opties = [['iedereen','Iedereen'], ...KWALS];
+  box.innerHTML = opties.map(([k,lab]) =>
+    `<span class="doel-chip${k==='iedereen'?' ied':''}" data-k="${k}">${esc(lab)}</span>`).join('');
+  box.querySelectorAll('.doel-chip').forEach(ch => ch.onclick = () => {
+    const k = ch.dataset.k;
+    if(k === 'iedereen'){ doelKeuze.clear(); doelKeuze.add('iedereen'); }
+    else { doelKeuze.delete('iedereen'); doelKeuze.has(k) ? doelKeuze.delete(k) : doelKeuze.add(k); }
+    tekenDoelChips();
+  });
+})();
+function tekenDoelChips(){
+  $('#med-doel')?.querySelectorAll('.doel-chip').forEach(ch =>
+    ch.classList.toggle('aan', doelKeuze.has(ch.dataset.k)));
+}
+
+async function laadNieuws(email){
+  try{
+    // Eigen kwalificaties bepalen (voor de doelgroep-filtering + badge).
+    if(email){
+      const { data: lid } = await supabase.from('leden').select('*').ilike('email', email).maybeSingle();
+      mijnKwals = lid ? KWALS.map(([k]) => k).filter(k => lid[k]) : [];
+    }
+    const [{ data: meds }, { data: gel }] = await Promise.all([
+      supabase.from('mededelingen').select('*').order('gepind',{ascending:false}).order('aangemaakt_op',{ascending:false}),
+      supabase.from('mededeling_gelezen').select('mededeling_id'),
+    ]);
+    mededelingen = meds || [];
+    gelezenSet = new Set((gel||[]).map(g => g.mededeling_id));
+    // Beheerblok + filter tonen voor wie mag.
+    $('#nieuws-beheerblok').hidden = !magNieuws;
+    $('#nieuws-filter').hidden = !magNieuws;
+    renderNieuws();
+    updateBadge();
+  }catch(e){ /* stil: nieuws is niet kritisch voor de rest van het portaal */ }
+}
+
+function zichtbaarVoorMij(m){
+  const doel = m.doelgroep || [];
+  if(doel.includes('iedereen')) return true;
+  return doel.some(k => mijnKwals.includes(k));
+}
+
+function renderNieuws(){
+  const feed = $('#nieuws-feed'); if(!feed) return;
+  const lijst = mededelingen.filter(m => (nieuwsFilter === 'alles' && magNieuws) ? true : zichtbaarVoorMij(m));
+  if(!lijst.length){
+    feed.innerHTML = '<div class="kaart" style="color:var(--slate)">Er zijn nog geen berichten.</div>';
+    return;
+  }
+  feed.innerHTML = lijst.map(m => {
+    const dt = m.aangemaakt_op ? new Date(m.aangemaakt_op).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'}) : '';
+    const ongelezen = zichtbaarVoorMij(m) && !gelezenSet.has(m.id);
+    const chips = (m.doelgroep||[]).map(k => `<span class="rolchip${k==='iedereen'?' ied':''}">${esc(doelLabel(k))}</span>`).join('');
+    const acties = magNieuws ? `<div class="b-acties"><button class="icoon" data-medit="${m.id}" title="Bewerken">✎</button><button class="icoon" data-mdel="${m.id}" title="Verwijderen">🗑</button></div>` : '';
+    return `<div class="bericht${m.belangrijk?' belangrijk':''}${m.gepind?' gepind':''}">
+      <div class="b-kop">
+        <h3 class="b-titel">${m.gepind?'<span class="pin">📌</span> ':''}${esc(m.titel)}${m.belangrijk?' <span class="belangrijk-badge">Belangrijk</span>':''}${ongelezen?' <span class="nieuw-stip" title="Nieuw"></span>':''}</h3>
+        ${acties}
+      </div>
+      <div class="b-meta">${esc(dt)}${m.auteur_naam?' · '+esc(m.auteur_naam):''}</div>
+      <p class="b-body">${esc(m.inhoud).replace(/\n/g,'<br>')}</p>
+      <div class="b-rollen">${chips}</div>
+    </div>`;
+  }).join('');
+  feed.querySelectorAll('[data-medit]').forEach(b => b.onclick = () => bewerkMed(Number(b.dataset.medit)));
+  feed.querySelectorAll('[data-mdel]').forEach(b => b.onclick = () => verwijderMed(Number(b.dataset.mdel)));
+}
+
+function updateBadge(){
+  const n = mededelingen.filter(m => zichtbaarVoorMij(m) && !gelezenSet.has(m.id)).length;
+  const b = $('#nieuws-badge'); if(!b) return;
+  b.textContent = n > 9 ? '9+' : String(n);
+  b.hidden = n === 0;
+}
+
+async function markeerNieuwsGelezen(){
+  const teLezen = mededelingen.filter(m => zichtbaarVoorMij(m) && !gelezenSet.has(m.id));
+  if(!teLezen.length) return;
+  teLezen.forEach(m => gelezenSet.add(m.id));
+  updateBadge(); renderNieuws();
+  try{
+    const rijen = teLezen.map(m => ({ mededeling_id: m.id, user_id: mijnUserId }));
+    await supabase.from('mededeling_gelezen').upsert(rijen, { onConflict: 'mededeling_id,user_id', ignoreDuplicates: true });
+  }catch(e){}
+}
+
+/* --- Beheer: bericht plaatsen / bewerken / verwijderen --- */
+function resetMedForm(){
+  $('#med-id').value = ''; $('#med-titel').value = ''; $('#med-inhoud').value = '';
+  $('#med-belangrijk').checked = false; $('#med-gepind').checked = false;
+  doelKeuze = new Set(['iedereen']); tekenDoelChips();
+  $('#med-opslaan').textContent = 'Plaatsen'; $('#med-annuleer').hidden = true;
+  melding('#med-status','');
+}
+if($('#med-doel')) resetMedForm();
+
+function bewerkMed(id){
+  const m = mededelingen.find(x => x.id === id); if(!m) return;
+  $('#med-id').value = m.id;
+  $('#med-titel').value = m.titel || '';
+  $('#med-inhoud').value = m.inhoud || '';
+  $('#med-belangrijk').checked = !!m.belangrijk;
+  $('#med-gepind').checked = !!m.gepind;
+  doelKeuze = new Set((m.doelgroep && m.doelgroep.length) ? m.doelgroep : ['iedereen']); tekenDoelChips();
+  $('#med-opslaan').textContent = 'Bijwerken'; $('#med-annuleer').hidden = false;
+  melding('#med-status','');
+  $('#nieuws-beheerblok').scrollIntoView({ behavior:'smooth', block:'start' });
+  $('#med-titel').focus();
+}
+
+bind('#med-annuleer', 'click', () => resetMedForm());
+
+bind('#f-med', 'submit', async e => {
+  e.preventDefault();
+  const titel = $('#med-titel').value.trim(), inhoud = $('#med-inhoud').value.trim();
+  if(!titel){ melding('#med-status','Titel is verplicht.', 'fout'); return; }
+  if(!inhoud){ melding('#med-status','Bericht mag niet leeg zijn.', 'fout'); return; }
+  const doelgroep = doelKeuze.size ? [...doelKeuze] : ['iedereen'];
+  const mededeling = { id: $('#med-id').value || null, titel, inhoud, doelgroep,
+    belangrijk: $('#med-belangrijk').checked, gepind: $('#med-gepind').checked };
+  $('#med-opslaan').disabled = true; melding('#med-status','Opslaan…');
+  const { data, error } = await supabase.functions.invoke('ploeg_beheer', { body:{ action:'med_save', mededeling } });
+  $('#med-opslaan').disabled = false;
+  if(error || !data || !data.ok){ melding('#med-status', (data && data.error) || vertaalFout((error && error.message) || 'Opslaan mislukt.'), 'fout'); return; }
+  resetMedForm();
+  await laadNieuws();
+  melding('#med-status','Geplaatst.', 'ok');
+});
+
+async function verwijderMed(id){
+  if(!confirm('Dit bericht verwijderen?')) return;
+  const { data, error } = await supabase.functions.invoke('ploeg_beheer', { body:{ action:'med_del', id } });
+  if(error || !data || !data.ok){ melding('#med-status', (data && data.error) || vertaalFout((error && error.message) || 'Verwijderen mislukt.'), 'fout'); return; }
+  await laadNieuws();
+}
+
+$$('#nieuws-filter button').forEach(b => b.onclick = () => {
+  nieuwsFilter = b.dataset.f;
+  $$('#nieuws-filter button').forEach(x => x.classList.toggle('aan', x === b));
+  renderNieuws();
+});

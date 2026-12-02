@@ -370,3 +370,38 @@ td .em{color:var(--slate);font-size:13px}
 /* footer-merk: ploeglogo + copyright */
 .app-voet .voet-merk{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 24px 4px;color:var(--slate);font-size:12.5px;text-align:center;flex-wrap:wrap}
 .app-voet .voet-crest{width:30px;height:30px;object-fit:contain;display:block;flex:none}
+
+/* ===== Nieuws / mededelingen ===== */
+.tab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 5px;margin-left:6px;border-radius:9px;background:var(--red-accessible);color:#fff;font-size:11px;font-weight:700;line-height:1;vertical-align:middle}
+.compose-kaart{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:20px}
+.compose-kaart .sk{align-items:center}
+.beheer-pil{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;background:#FBE9E6;color:var(--red-accessible);padding:3px 8px;border-radius:6px}
+#f-med .rij{margin-bottom:13px}
+#f-med label{display:block;font-size:12px;font-weight:600;color:var(--slate);margin:0 0 5px}
+#f-med input[type=text],#f-med textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font:inherit;background:#fff;color:var(--ink)}
+#f-med textarea{min-height:72px;resize:vertical}
+.doel-chips{display:flex;flex-wrap:wrap;gap:7px}
+.doel-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;color:var(--slate);cursor:pointer;user-select:none}
+.doel-chip.aan{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+.doel-chip.ied.aan{background:var(--blue);border-color:var(--blue)}
+.med-vinkjes{display:flex;flex-wrap:wrap;gap:16px;margin:4px 0 2px}
+.check-inline{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--ink);cursor:pointer}
+.compose-actie{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+.nieuws-filter{display:flex;gap:4px;background:var(--white);border:1px solid var(--line);border-radius:9px;padding:3px}
+.nieuws-filter button{border:0;background:none;padding:6px 12px;border-radius:7px;font:inherit;font-size:13px;color:var(--slate);cursor:pointer}
+.nieuws-filter button.aan{background:var(--ink);color:#fff;font-weight:600}
+#nieuws-feed .bericht{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+#nieuws-feed .bericht.belangrijk{border-color:#F0B6AD;background:#FFF8F7}
+#nieuws-feed .bericht.gepind{border-left:4px solid var(--gold)}
+#nieuws-feed .b-kop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#nieuws-feed .b-titel{font-size:16px;font-weight:700;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#nieuws-feed .pin{color:var(--gold);font-size:13px}
+#nieuws-feed .belangrijk-badge{font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;background:var(--red-accessible);color:#fff;padding:2px 7px;border-radius:5px}
+#nieuws-feed .nieuw-stip{width:9px;height:9px;border-radius:50%;background:var(--red-accessible);display:inline-block}
+#nieuws-feed .b-acties{display:flex;gap:6px;flex:0 0 auto}
+#nieuws-feed .icoon{border:1px solid var(--line);background:#fff;border-radius:7px;width:30px;height:30px;display:grid;place-items:center;cursor:pointer;color:var(--slate);font-size:14px;line-height:1}
+#nieuws-feed .b-meta{font-size:12.5px;color:var(--dim);margin:3px 0 10px}
+#nieuws-feed .b-body{font-size:14.5px;color:#2b333b;margin:0 0 12px}
+#nieuws-feed .b-rollen{display:flex;flex-wrap:wrap;gap:6px}
+#nieuws-feed .rolchip{font-size:11.5px;background:#EEF1F2;color:var(--slate);border-radius:6px;padding:3px 9px}
+#nieuws-feed .rolchip.ied{background:#E7EAF7;color:var(--blue);font-weight:600}
