@@ -1,7 +1,12 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/+esm';
 
-const { SUPABASE_URL, SUPABASE_KEY, KWALS } = window.NBL_CONFIG;
+const { SUPABASE_URL, SUPABASE_KEY, KWALS, VAPID_PUBLIC } = window.NBL_CONFIG;
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// Service worker registreren (voor "app op beginscherm" + pushmeldingen).
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 
 const $  = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
@@ -808,6 +813,8 @@ bind('#vpimport-start', 'click', async () => {
     await laadUitrukken();
     laadMijnUitrukken();
     melding('#vpimport-melding', `Klaar — ${okInc} incidenten, ${okOpk} opkomst-regels${gekoppeld ? `, ${gekoppeld} lid${gekoppeld>1?'eren':''} gekoppeld` : ''}. De cijfers zijn bijgewerkt.`, 'ok');
+    // Eén pushbericht naar iedereen dat de uitrukgegevens zijn bijgewerkt (best-effort, blokkeert niets).
+    try { if(okInc > 0) await supabase.functions.invoke('ploeg_beheer', { body:{ action:'vp_push', aantal: okInc } }); } catch(e){}
     vpImportData = null; fileInp.value = ''; fileInp.disabled = false;
   } catch(err) {
     melding('#vpimport-melding', 'Er ging iets mis tijdens het importeren: ' + (err && err.message || err), 'fout');
@@ -884,8 +891,73 @@ async function laadNieuws(email){
     $('#nieuws-filter').hidden = !magNieuws;
     renderNieuws();
     updateBadge();
+    updateBelKnop();
   }catch(e){ /* stil: nieuws is niet kritisch voor de rest van het portaal */ }
 }
+
+/* ============ Pushmeldingen aan/uit ============ */
+function pushOndersteund(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function isStandalone(){ return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+function vapidBytes(b64){
+  const pad = '='.repeat((4 - b64.length % 4) % 4);
+  const s = (b64 + pad).replace(/-/g,'+').replace(/_/g,'/');
+  const raw = atob(s); const arr = new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++) arr[i] = raw.charCodeAt(i);
+  return arr;
+}
+async function huidigAbonnement(){
+  try{ const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); }catch(e){ return null; }
+}
+async function updateBelKnop(){
+  const knop = $('#meldingen-knop'); if(!knop) return;
+  const uitleg = $('#meldingen-uitleg');
+  if(!pushOndersteund()){ knop.hidden = true; return; }
+  knop.hidden = false;
+  if(isIOS() && !isStandalone()){
+    knop.disabled = true; knop.classList.remove('aan');
+    knop.querySelector('.bel-icoon').textContent = '🔕';
+    knop.querySelector('.bel-tekst').textContent = 'Eerst op beginscherm zetten';
+    if(uitleg){ uitleg.hidden = false; uitleg.innerHTML = 'Op de iPhone werken meldingen alleen vanuit de geïnstalleerde app: tik in Safari op het deel-icoon onderin → <b>Zet op beginscherm</b>, en open daarna de app vanaf je beginscherm.'; }
+    return;
+  }
+  const sub = await huidigAbonnement();
+  const aan = !!sub && Notification.permission === 'granted';
+  knop.setAttribute('aria-pressed', String(aan));
+  knop.classList.toggle('aan', aan);
+  knop.querySelector('.bel-icoon').textContent = aan ? '🔔' : '🔕';
+  knop.querySelector('.bel-tekst').textContent = aan ? 'Meldingen aan' : 'Meldingen uit';
+  knop.disabled = false;
+  if(uitleg) uitleg.hidden = true;
+}
+async function toggleMeldingen(){
+  if(!pushOndersteund()) return;
+  const uitleg = $('#meldingen-uitleg');
+  const bestaand = await huidigAbonnement();
+  try{
+    if(bestaand){
+      await bestaand.unsubscribe().catch(()=>{});
+      try{ await supabase.from('push_abonnement').delete().eq('endpoint', bestaand.endpoint); }catch(e){}
+      await updateBelKnop();
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if(perm !== 'granted'){
+      if(uitleg){ uitleg.hidden = false; uitleg.textContent = 'Meldingen zijn geblokkeerd. Zet notificaties voor deze app aan in je telefooninstellingen en probeer opnieuw.'; }
+      return;
+    }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidBytes(VAPID_PUBLIC) });
+    const j = sub.toJSON();
+    try{ await supabase.from('push_abonnement').delete().eq('endpoint', sub.endpoint); }catch(e){}
+    await supabase.from('push_abonnement').insert({
+      user_id: mijnUserId, endpoint: sub.endpoint,
+      p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent.slice(0,200),
+    });
+    await updateBelKnop();
+  }catch(e){ await updateBelKnop(); }
+}
+bind('#meldingen-knop', 'click', toggleMeldingen);
 
 function zichtbaarVoorMij(m){
   const doel = m.doelgroep || [];

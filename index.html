@@ -7,10 +7,17 @@
 <meta name="theme-color" content="#111820">
 <title>Brandweer Nieuw-Beijerland — Beveiligd portaal</title>
 <link rel="icon" type="image/png" href="img/crest.png">
+<!-- App op het beginscherm (PWA) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Brandweer NBL">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261202e">
+<link rel="stylesheet" href="css/styles.css?v=20261202f">
 </head>
 <body>
 
@@ -276,8 +283,10 @@
                 <button class="aan" data-f="mij">Voor mij</button><button data-f="alles">Alles</button>
               </div>
               <button class="knop-klein" id="nieuw-bericht" hidden>+ Bericht plaatsen</button>
+              <button class="knop-bel" id="meldingen-knop" aria-pressed="false" title="Meldingen aan/uit"><span class="bel-icoon">🔔</span> <span class="bel-tekst">Meldingen aan</span></button>
             </div>
           </div>
+          <p class="uitleg" id="meldingen-uitleg" hidden style="margin:0 0 12px"></p>
           <div id="nieuws-feed"></div>
         </section>
       </div>
@@ -560,11 +569,11 @@
 
 <div class="tip" id="tip" hidden></div>
 
-<script src="data.js?v=20261202e"></script>
-<script src="bezetting.js?v=20261202e"></script>
-<script src="beschikbaarheid.js?v=20261202e"></script>
-<script src="js/config.js?v=20261202e"></script>
-<script src="js/dashboard.js?v=20261202e"></script>
-<script type="module" src="js/auth.js?v=20261202e"></script>
+<script src="data.js?v=20261202f"></script>
+<script src="bezetting.js?v=20261202f"></script>
+<script src="beschikbaarheid.js?v=20261202f"></script>
+<script src="js/config.js?v=20261202f"></script>
+<script src="js/dashboard.js?v=20261202f"></script>
+<script type="module" src="js/auth.js?v=20261202f"></script>
 </body>
 </html>

@@ -420,3 +420,10 @@ td .em{color:var(--slate);font-size:13px}
 #nieuws-feed .hart.aan{border-color:var(--red-accessible);color:var(--red-accessible);background:#FFF5F3}
 #nieuws-feed .hart .hart-icoon{font-size:15px;line-height:1}
 #nieuws-feed .hart .hart-n{font-weight:700;min-width:8px}
+
+/* Meldingen-belknop */
+.knop-bel{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--slate);cursor:pointer}
+.knop-bel:hover{border-color:var(--dim)}
+.knop-bel.aan{background:#E7F2EC;border-color:#9FCBB2;color:#1d6a43}
+.knop-bel:disabled{opacity:.7;cursor:default}
+.knop-bel .bel-icoon{font-size:14px;line-height:1}
