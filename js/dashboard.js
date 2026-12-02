@@ -288,53 +288,57 @@ function widgets(){
   const B=window.NBL_BEZETTING||null;
   const tierMode = !!(B && B.heatmap_tier);
   const HMW = B ? (tierMode ? B.heatmap_tier : (B.heatmap_streef||B.heatmap)) : null;
-  if(B&&HMW){
-    let dOk=0,dN=0,nOk=0,nN=0;
-    HMW.forEach(rij=>rij.forEach((v,u)=>{ if(v==null)return; if(u>=8&&u<18){dN++;dOk+=v;}else{nN++;nOk+=v;} }));
-    const dag=dN?dOk/dN:null, nacht=nN?nOk/nN:null, dn=$("#dagnacht");
-    if(dn) dn.innerHTML=[["Overdag","08–18 uur",dag],["'s Nachts","18–08 uur",nacht]].map(([t,sb,v])=>{
-      if(tierMode){ const kl=tierKleur(v); return `<div class="tegel"><div class="nm">${t} · ${sb}</div><div class="vl" style="font-size:20px;color:${kl}">${v==null?"–":TIERNAAM[Math.round(v)]}</div><div class="balk"><i style="width:${v==null?0:Math.round(v/4*100)}%;background:${kl}"></i></div></div>`; }
-      return `<div class="tegel"><div class="nm">${t} · ${sb}</div><div class="vl">${v==null?"–":Math.round(v)+"%"}</div><div class="balk"><i style="width:${v==null?0:Math.round(v)}%"></i></div></div>`;
-    }).join("");
-    const vs=[];
-    HMW.forEach((rij,d)=>{ let st=null;
-      for(let u=0;u<=24;u++){ const v=u<24?rij[u]:null; const bad = tierMode ? (v!=null&&v<2) : (v!=null&&v<100);
-        if(bad&&st==null)st=u; else if(!bad&&st!=null){ const seg=rij.slice(st,u).filter(x=>x!=null); vs.push([DAG[d],st,u,Math.min(...seg),d]); st=null; } } });
-    vs.sort((a,b)=>a[3]-b[3]);
-    // Per krap venster: welke functie(s) komen tekort t.o.v. de streefsterkte? (gem. beschikbaar < eis)
-    const RH = B.heatmap_rol || null;
-    const tekortTekst = (d,a,b)=>{
-      if(!RH) return '';
-      const uit=[];
-      for(const lab in RH){ const g=RH[lab].grid, eis=RH[lab].eis; let mn=Infinity;
-        for(let u=a;u<b;u++){ const x=g&&g[d]&&g[d][u]; if(x!=null && x<mn) mn=x; }
-        if(mn!==Infinity && mn<eis) uit.push(`${lab} <b>${String(mn).replace('.',',')}/${eis}</b>`);
-      }
-      return uit.length ? `<small class="venster-rol">Tekort: ${uit.join(' · ')}</small>` : '';
-    };
-    const vb=$("#vensters");
-    if(vb) vb.innerHTML = vs.length
-      ? '<p class="uitleg" style="margin:16px 0 8px">Krapste momenten komende periode</p><ul class="vensters">'+vs.slice(0,5).map(([d,a,b,lo,di])=>`<li><div class="venster-kop"><span>${d} ${String(a).padStart(2,"0")}:00–${String(b).padStart(2,"0")}:00</span><span class="pct">${tierMode?TIERNAAM[Math.round(lo)]:lo+"%"}</span></div>${tekortTekst(di,a,b)}</li>`).join("")+'</ul>'
-      : `<p class="geen" style="margin-top:16px"><b>Geen krappe momenten.</b> ${tierMode?"De post haalt de hele periode minstens krapte-sterkte.":"De TS is de hele periode volledig bezet."}</p>`;
-  }
-  if(B&&B.dekking_per_rol&&B.dekking_per_rol.length){
-    const _r=B.dekking_per_rol,_mn=Math.min(..._r.map(x=>x.pct)),_mx=Math.max(..._r.map(x=>x.pct));
-    const _minIdx=_r.reduce((mi,x,i,a)=> x.pct<a[mi].pct?i:mi, 0);
-    balken("perRol",_r.map(r=>[r.label,r.pct]),{smalIndex:(_mn<_mx?_minIdx:-1),suffix:"%"});
-    // Conclusie onderaan: welke functie(s) komen de komende periode te kort (niet altijd volledig bezet).
-    const slot=$("#rol-tekort");
-    if(slot){
-      const kort=_r.filter(r=>r.pct<100).slice().sort((a,b)=>a.pct-b.pct);
-      if(!kort.length){
-        slot.hidden=true;   // geen knelpunt: niets tonen i.p.v. een loze "geen knelpunt"-regel
+  // --- Paraatheid onder (1): Eerstvolgende tekort ---
+  // Het eerstvolgende tijdvak (in dag/uur-volgorde) dat de post onder de ondergrens (tier < 2) zakt,
+  // plus welke functie(s) daar tekortkomen t.o.v. hun streefsterkte.
+  const et=$("#eerstTekort");
+  if(et){
+    if(B&&HMW){
+      const RH = B.heatmap_rol || null;
+      const tekortFuncties=(d,a,b)=>{
+        if(!RH) return [];
+        const uit=[];
+        for(const lab in RH){ const g=RH[lab].grid, eis=RH[lab].eis; let mn=Infinity;
+          for(let u=a;u<b;u++){ const x=g&&g[d]&&g[d][u]; if(x!=null && x<mn) mn=x; }
+          if(mn!==Infinity && mn<eis) uit.push({lab,mn,eis});
+        }
+        return uit;
+      };
+      let g=null;
+      for(let d=0; d<HMW.length && !g; d++){ const rij=HMW[d]; let st=null;
+        for(let u=0;u<=24;u++){ const v=u<24?rij[u]:null; const bad = tierMode ? (v!=null&&v<2) : (v!=null&&v<100);
+          if(bad&&st==null) st=u;
+          else if(!bad&&st!=null){ const seg=rij.slice(st,u).filter(x=>x!=null); g={d,a:st,b:u,lo:Math.min(...seg)}; break; } } }
+      if(!g){
+        et.innerHTML=`<p class="geen"><b>Geen tekort in zicht.</b> De post haalt de hele komende periode minstens de ondergrens (4).</p>`;
       }else{
-        slot.hidden=false;
-        const smal=kort[0], rest=kort.slice(1);
-        slot.className="paraat-slot tekort";
-        slot.innerHTML=`<b>Smalste schakel: ${smal.label}</b> — maar ${smal.pct}% van de tijd volledig bezet`
-          + (rest.length?`. Ook krap: ${rest.map(r=>`${r.label} (${r.pct}%)`).join(", ")}.`:`.`);
+        const funcs=tekortFuncties(g.d,g.a,g.b);
+        const niveau=tierMode?TIERNAAM[Math.round(g.lo)]:g.lo+"%";
+        et.innerHTML=`<div class="et-kop"><div><div class="et-wanneer">${DAG[g.d]} ${String(g.a).padStart(2,"0")}:00–${String(g.b).padStart(2,"0")}:00</div><div class="et-sub">eerstvolgende moment onder de ondergrens</div></div><span class="et-niveau">${niveau}</span></div>`
+          + (funcs.length?`<div class="et-funcs">`+funcs.map(f=>`<span class="et-func">${esc(f.lab)} <b>${String(f.mn).replace('.',',')}/${f.eis}</b></span>`).join('')+`</div>`:'')
+          + `<p class="uitleg" style="margin:10px 0 0">Kijk in Pre-Com of hier nog iemand bij kan.</p>`;
       }
-    }
+    } else et.innerHTML='';
+  }
+
+  // --- Paraatheid onder (2): Smalste schakel (functie) ---
+  // Welke functie het minst vaak volledig bezet is = de zwakke plek, en meteen de opleidingsprioriteit.
+  const ss=$("#smalsteSchakel");
+  if(ss){
+    if(B&&B.dekking_per_rol&&B.dekking_per_rol.length){
+      const _r=B.dekking_per_rol.slice().sort((a,b)=>a.pct-b.pct);
+      const smal=_r[0];
+      const bars=_r.map(r=>{ const kl=r.pct>=100?'var(--groen)':(r.pct>=60?'var(--gold)':'var(--red-accessible)');
+        return `<div class="ss-rij"><span class="ss-lab">${esc(r.label)}</span><div class="ss-balk"><i style="width:${Math.max(2,r.pct)}%;background:${kl}"></i></div><span class="ss-pct">${r.pct}%</span></div>`; }).join('');
+      let kop;
+      if(smal.pct>=100){
+        kop=`<p class="geen"><b>Alle functies op orde.</b> Elke functie is de hele periode volledig bezet.</p>`;
+      }else{
+        kop=`<div class="ss-kop"><div class="ss-kop-lab">Smalste schakel: <b>${esc(smal.label)}</b></div><div class="ss-kop-pct">${smal.pct}% van de tijd volledig bezet</div></div>`
+          + `<p class="ss-opleiding">➜ Opleidingsprioriteit: <b>${esc(smal.label)}</b></p>`;
+      }
+      ss.innerHTML=kop+`<div class="ss-balken">${bars}</div>`;
+    } else ss.innerHTML='';
   }
   if(D.dagdeel) balken("dagdeel",D.dagdeel);
   if(D.prioriteit) balken("prioriteit",D.prioriteit);

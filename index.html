@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261202j">
+<link rel="stylesheet" href="css/styles.css?v=20261202k">
 </head>
 <body>
 
@@ -232,15 +232,13 @@
             <div class="schaal" id="hmSchaal"></div>
           </div>
           <div class="rooster r2g" style="margin-top:20px">
-            <div class="kaart"><h3>Dekking dag en nacht</h3>
-              <p class="uitleg">Gemiddeld haalbaar niveau overdag en 's nachts, komende periode. Dag = 08–18 uur.</p>
-              <div class="duo" id="dagnacht"></div>
-              <div id="vensters"></div></div>
-            <div class="kaart"><h3>Dekking per functie</h3>
-              <p class="uitleg">Hoe vaak elke functie de komende periode volledig bezet is (streefsterkte: 1 bevelvoerder, 1 chauffeur, 4 manschappen). De laagste is de smalste schakel.</p>
-              <div class="typen" id="perRol"></div></div>
+            <div class="kaart"><h3>Eerstvolgende tekort</h3>
+              <p class="uitleg">Het eerstvolgende moment komende week dat de post onder de ondergrens (4) zakt — en welke functie(s) dan ontbreken. Zo zie je direct wáár je moet bijsturen.</p>
+              <div id="eerstTekort"></div></div>
+            <div class="kaart"><h3>Smalste schakel</h3>
+              <p class="uitleg">Welke functie komende week het vaakst niet volledig bezet is (streefsterkte: 1 bevelvoerder, 1 chauffeur, 4 manschappen) — en dus de eerste kandidaat om voor op te leiden.</p>
+              <div id="smalsteSchakel"></div></div>
           </div>
-          <div id="rol-tekort" class="paraat-slot" hidden></div>
         </section>
       </div>
 
@@ -645,11 +643,11 @@
 
 <div class="tip" id="tip" hidden></div>
 
-<script src="data.js?v=20261202j"></script>
-<script src="bezetting.js?v=20261202j"></script>
-<script src="beschikbaarheid.js?v=20261202j"></script>
-<script src="js/config.js?v=20261202j"></script>
-<script src="js/dashboard.js?v=20261202j"></script>
-<script type="module" src="js/auth.js?v=20261202j"></script>
+<script src="data.js?v=20261202k"></script>
+<script src="bezetting.js?v=20261202k"></script>
+<script src="beschikbaarheid.js?v=20261202k"></script>
+<script src="js/config.js?v=20261202k"></script>
+<script src="js/dashboard.js?v=20261202k"></script>
+<script type="module" src="js/auth.js?v=20261202k"></script>
 </body>
 </html>

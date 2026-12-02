@@ -451,3 +451,23 @@ td .em{color:var(--slate);font-size:13px}
 .a-soc{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.28);color:#fff;text-decoration:none;font-size:13px;font-weight:600;transition:background .15s,border-color .15s}
 .a-soc:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.55)}
 .a-soc svg{flex:none}
+
+/* Paraatheid: Eerstvolgende tekort + Smalste schakel */
+.et-kop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #F3C9C4;background:#FEF3F2;border-radius:10px}
+.et-wanneer{font-weight:700;font-size:17px;color:var(--ink)}
+.et-sub{font-size:12px;color:var(--slate);margin-top:2px}
+.et-niveau{flex:none;font-weight:700;color:#b23b2c;font-size:14px;white-space:nowrap}
+.et-funcs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.et-func{display:inline-flex;gap:5px;align-items:baseline;padding:5px 10px;border-radius:8px;background:#fff;border:1px solid var(--line);font-size:13px;color:var(--slate)}
+.et-func b{color:var(--ink)}
+.ss-kop{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ss-kop-lab{font-size:16px;color:var(--ink)}
+.ss-kop-pct{font-size:13px;color:var(--slate);white-space:nowrap}
+.ss-opleiding{margin:8px 0 0;padding:8px 12px;background:#E7F2EC;border:1px solid #9FCBB2;border-radius:9px;font-size:14px;color:#1d6a43}
+.ss-balken{margin-top:14px;display:flex;flex-direction:column;gap:9px}
+.ss-rij{display:grid;grid-template-columns:120px 1fr 44px;align-items:center;gap:10px}
+.ss-lab{font-size:13px;color:var(--slate)}
+.ss-balk{height:9px;border-radius:5px;background:var(--line);overflow:hidden}
+.ss-balk i{display:block;height:100%;border-radius:5px}
+.ss-pct{font-size:13px;font-weight:600;text-align:right;color:var(--ink)}
+@media(max-width:480px){.ss-rij{grid-template-columns:96px 1fr 40px}}
