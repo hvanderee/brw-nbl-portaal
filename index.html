@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261202a">
+<link rel="stylesheet" href="css/styles.css?v=20261202b">
 </head>
 <body>
 
@@ -268,34 +268,14 @@
 
       <!-- ===== Nieuws / mededelingen ===== -->
       <div class="view" id="view-nieuws" hidden>
-        <!-- Beheerblok: alleen zichtbaar voor beheerder of iemand met nieuws-recht -->
-        <section class="sectie" id="nieuws-beheerblok" hidden>
-          <div class="compose-kaart">
-            <div class="sk"><h3>Bericht plaatsen</h3><span class="beheer-pil">Beheer</span></div>
-            <p class="uitleg">Een lid ziet het bericht alleen als het voor ‘Iedereen’ is of voor een kwalificatie die hij heeft.</p>
-            <form id="f-med">
-              <input type="hidden" id="med-id">
-              <div class="rij"><label for="med-titel">Titel</label><input id="med-titel" type="text" placeholder="bijv. Oefenavond verplaatst naar donderdag" required></div>
-              <div class="rij"><label for="med-inhoud">Bericht</label><textarea id="med-inhoud" placeholder="Typ hier de mededeling…" required></textarea></div>
-              <div class="rij"><label>Voor wie?</label><div class="doel-chips" id="med-doel"></div></div>
-              <div class="med-vinkjes">
-                <label class="check-inline"><input type="checkbox" id="med-belangrijk"> Belangrijk (rode accent)</label>
-                <label class="check-inline"><input type="checkbox" id="med-gepind"> Vastpinnen (bovenaan)</label>
-              </div>
-              <div class="compose-actie">
-                <button type="button" class="knop-rand" id="med-annuleer" hidden>Annuleren</button>
-                <button type="submit" class="knop" id="med-opslaan">Plaatsen</button>
-              </div>
-              <div class="melding" id="med-status" role="status" aria-live="polite"></div>
-            </form>
-          </div>
-        </section>
-
-        <section class="sectie" style="margin-top:18px">
+        <section class="sectie">
           <div class="sk">
             <h2>Nieuws &amp; mededelingen</h2>
-            <div class="nieuws-filter" id="nieuws-filter" hidden>
-              <button class="aan" data-f="mij">Voor mij</button><button data-f="alles">Alles</button>
+            <div class="nieuws-acties">
+              <div class="nieuws-filter" id="nieuws-filter" hidden>
+                <button class="aan" data-f="mij">Voor mij</button><button data-f="alles">Alles</button>
+              </div>
+              <button class="knop-klein" id="nieuw-bericht" hidden>+ Bericht plaatsen</button>
             </div>
           </div>
           <div id="nieuws-feed"></div>
@@ -544,13 +524,36 @@
   </div>
 </div>
 
+<!-- Modal: nieuwsbericht plaatsen / bewerken -->
+<div class="overlay" id="overlay-nieuws" hidden>
+  <div class="modal modal-breed" role="dialog" aria-modal="true" aria-labelledby="med-titel">
+    <h3 id="med-titel">Bericht plaatsen</h3>
+    <p class="sub">Een lid ziet het bericht alleen als het voor ‘Iedereen’ is of voor een kwalificatie die hij heeft.</p>
+    <form id="f-med">
+      <input type="hidden" id="med-id">
+      <div class="rij"><label for="med-titel-in">Titel</label><input id="med-titel-in" type="text" placeholder="bijv. Oefenavond verplaatst naar donderdag" required></div>
+      <div class="rij"><label for="med-inhoud">Bericht</label><textarea id="med-inhoud" placeholder="Typ hier de mededeling…" required></textarea></div>
+      <div class="rij"><label>Voor wie?</label><div class="doel-chips" id="med-doel"></div></div>
+      <div class="med-vinkjes">
+        <label class="check-inline"><input type="checkbox" id="med-belangrijk"> Belangrijk (rode accent)</label>
+        <label class="check-inline"><input type="checkbox" id="med-gepind"> Vastpinnen (bovenaan)</label>
+      </div>
+      <div class="modal-actie">
+        <button type="button" class="knop annuleer" id="med-annuleer">Annuleren</button>
+        <button type="submit" class="knop" id="med-opslaan">Plaatsen</button>
+      </div>
+      <div class="melding" id="med-status" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+</div>
+
 <div class="tip" id="tip" hidden></div>
 
-<script src="data.js?v=20261202a"></script>
-<script src="bezetting.js?v=20261202a"></script>
-<script src="beschikbaarheid.js?v=20261202a"></script>
-<script src="js/config.js?v=20261202a"></script>
-<script src="js/dashboard.js?v=20261202a"></script>
-<script type="module" src="js/auth.js?v=20261202a"></script>
+<script src="data.js?v=20261202b"></script>
+<script src="bezetting.js?v=20261202b"></script>
+<script src="beschikbaarheid.js?v=20261202b"></script>
+<script src="js/config.js?v=20261202b"></script>
+<script src="js/dashboard.js?v=20261202b"></script>
+<script type="module" src="js/auth.js?v=20261202b"></script>
 </body>
 </html>

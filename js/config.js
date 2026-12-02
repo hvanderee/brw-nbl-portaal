@@ -12,5 +12,6 @@ window.NBL_CONFIG = {
     ['asp_manschap',  'Asp. manschap'],
     ['oefenleider',   'Oefenleider'],
     ['wedstrijdploeg','Wedstrijdploeg'],
+    ['nieuwsbeheer',  'Nieuwsbeheer'],
   ],
 };

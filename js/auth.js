@@ -152,13 +152,14 @@ $('#terug-knop').addEventListener('click', () => {
 async function naarApp(){
   const { data: { user } } = await supabase.auth.getUser();
   if(!user){ startAuth(); return; }
-  let naam = user.email, rol = 'lid', nieuwsRecht = false;
-  const { data: prof } = await supabase.from('profielen').select('naam,rol,actief,nieuws_beheer').eq('id', user.id).maybeSingle();
-  if(prof){ naam = prof.naam || naam; rol = prof.rol || 'lid'; nieuwsRecht = prof.nieuws_beheer === true;
+  let naam = user.email, rol = 'lid';
+  const { data: prof } = await supabase.from('profielen').select('naam,rol,actief').eq('id', user.id).maybeSingle();
+  if(prof){ naam = prof.naam || naam; rol = prof.rol || 'lid';
     if(prof.actief === false){ await supabase.auth.signOut(); startAuth('Je account is gedeactiveerd. Neem contact op met de beheerder.'); return; } }
   rolHuidig = rol;
   mijnUserId = user.id;
-  magNieuws = (rol === 'beheerder') || nieuwsRecht;
+  // Baseline; het nieuws-recht (kwalificatie "nieuwsbeheer" op het lid) komt er in laadNieuws bij.
+  magNieuws = (rol === 'beheerder');
   $('#wie-naam').textContent = naam;
   $('#wie-rol').textContent = rol === 'beheerder' ? 'Beheerder' : 'Lid';
   $('#beheer-knop').hidden = (rol !== 'beheerder');
@@ -819,10 +820,11 @@ let mededelingen = [], gelezenSet = new Set(), nieuwsFilter = 'mij', doelKeuze =
 const KWALLABEL = Object.fromEntries(KWALS.map(([k,l]) => [k,l]));
 const doelLabel = k => k === 'iedereen' ? 'Iedereen' : (KWALLABEL[k] || k);
 
-// Doelgroep-chips in het beheerblok opbouwen (Iedereen + alle kwalificaties).
+// Doelgroep-chips opbouwen (Iedereen + alle kwalificaties behalve 'nieuwsbeheer', dat is een recht,
+// geen doelgroep om een bericht op te richten).
 (function bouwDoelChips(){
   const box = $('#med-doel'); if(!box) return;
-  const opties = [['iedereen','Iedereen'], ...KWALS];
+  const opties = [['iedereen','Iedereen'], ...KWALS.filter(([k]) => k !== 'nieuwsbeheer')];
   box.innerHTML = opties.map(([k,lab]) =>
     `<span class="doel-chip${k==='iedereen'?' ied':''}" data-k="${k}">${esc(lab)}</span>`).join('');
   box.querySelectorAll('.doel-chip').forEach(ch => ch.onclick = () => {
@@ -842,7 +844,10 @@ async function laadNieuws(email){
     // Eigen kwalificaties bepalen (voor de doelgroep-filtering + badge).
     if(email){
       const { data: lid } = await supabase.from('leden').select('*').ilike('email', email).maybeSingle();
-      mijnKwals = lid ? KWALS.map(([k]) => k).filter(k => lid[k]) : [];
+      // Doelgroep-kwalificaties van mezelf (zonder 'nieuwsbeheer', dat is een recht geen doelgroep).
+      mijnKwals = lid ? KWALS.map(([k]) => k).filter(k => k !== 'nieuwsbeheer' && lid[k]) : [];
+      // Nieuws-recht: beheerder, óf de kwalificatie 'nieuwsbeheer' op het eigen lid.
+      magNieuws = (rolHuidig === 'beheerder') || !!(lid && lid.nieuwsbeheer);
     }
     const [{ data: meds }, { data: gel }] = await Promise.all([
       supabase.from('mededelingen').select('*').order('gepind',{ascending:false}).order('aangemaakt_op',{ascending:false}),
@@ -850,8 +855,8 @@ async function laadNieuws(email){
     ]);
     mededelingen = meds || [];
     gelezenSet = new Set((gel||[]).map(g => g.mededeling_id));
-    // Beheerblok + filter tonen voor wie mag.
-    $('#nieuws-beheerblok').hidden = !magNieuws;
+    // Knop "Bericht plaatsen" + filter tonen voor wie mag.
+    $('#nieuw-bericht').hidden = !magNieuws;
     $('#nieuws-filter').hidden = !magNieuws;
     renderNieuws();
     updateBadge();
@@ -908,35 +913,45 @@ async function markeerNieuwsGelezen(){
   }catch(e){}
 }
 
-/* --- Beheer: bericht plaatsen / bewerken / verwijderen --- */
+/* --- Beheer: bericht plaatsen / bewerken / verwijderen (in een pop-up) --- */
 function resetMedForm(){
-  $('#med-id').value = ''; $('#med-titel').value = ''; $('#med-inhoud').value = '';
+  $('#med-id').value = ''; $('#med-titel-in').value = ''; $('#med-inhoud').value = '';
   $('#med-belangrijk').checked = false; $('#med-gepind').checked = false;
   doelKeuze = new Set(['iedereen']); tekenDoelChips();
-  $('#med-opslaan').textContent = 'Plaatsen'; $('#med-annuleer').hidden = true;
+  $('#med-opslaan').textContent = 'Plaatsen';
   melding('#med-status','');
 }
 if($('#med-doel')) resetMedForm();
 
+function openMed(){
+  resetMedForm();
+  $('#med-titel').textContent = 'Bericht plaatsen';
+  $('#overlay-nieuws').hidden = false;
+  $('#med-titel-in').focus();
+}
+function sluitMed(){ $('#overlay-nieuws').hidden = true; }
+bind('#nieuw-bericht', 'click', openMed);
+bind('#med-annuleer', 'click', sluitMed);
+bind('#overlay-nieuws', 'click', e => { if(e.target === $('#overlay-nieuws')) sluitMed(); });
+
 function bewerkMed(id){
   const m = mededelingen.find(x => x.id === id); if(!m) return;
+  resetMedForm();
+  $('#med-titel').textContent = 'Bericht bewerken';
   $('#med-id').value = m.id;
-  $('#med-titel').value = m.titel || '';
+  $('#med-titel-in').value = m.titel || '';
   $('#med-inhoud').value = m.inhoud || '';
   $('#med-belangrijk').checked = !!m.belangrijk;
   $('#med-gepind').checked = !!m.gepind;
   doelKeuze = new Set((m.doelgroep && m.doelgroep.length) ? m.doelgroep : ['iedereen']); tekenDoelChips();
-  $('#med-opslaan').textContent = 'Bijwerken'; $('#med-annuleer').hidden = false;
-  melding('#med-status','');
-  $('#nieuws-beheerblok').scrollIntoView({ behavior:'smooth', block:'start' });
-  $('#med-titel').focus();
+  $('#med-opslaan').textContent = 'Bijwerken';
+  $('#overlay-nieuws').hidden = false;
+  $('#med-titel-in').focus();
 }
-
-bind('#med-annuleer', 'click', () => resetMedForm());
 
 bind('#f-med', 'submit', async e => {
   e.preventDefault();
-  const titel = $('#med-titel').value.trim(), inhoud = $('#med-inhoud').value.trim();
+  const titel = $('#med-titel-in').value.trim(), inhoud = $('#med-inhoud').value.trim();
   if(!titel){ melding('#med-status','Titel is verplicht.', 'fout'); return; }
   if(!inhoud){ melding('#med-status','Bericht mag niet leeg zijn.', 'fout'); return; }
   const doelgroep = doelKeuze.size ? [...doelKeuze] : ['iedereen'];
@@ -946,9 +961,8 @@ bind('#f-med', 'submit', async e => {
   const { data, error } = await supabase.functions.invoke('ploeg_beheer', { body:{ action:'med_save', mededeling } });
   $('#med-opslaan').disabled = false;
   if(error || !data || !data.ok){ melding('#med-status', (data && data.error) || vertaalFout((error && error.message) || 'Opslaan mislukt.'), 'fout'); return; }
-  resetMedForm();
+  sluitMed();
   await laadNieuws();
-  melding('#med-status','Geplaatst.', 'ok');
 });
 
 async function verwijderMed(id){
