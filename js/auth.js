@@ -29,6 +29,7 @@ const TABS = ['overzicht','beschikbaarheid','paraatheid','uitrukken','nieuws','m
 let tabHuidig = 'overzicht';
 function toonTab(naam){
   tabHuidig = naam;
+  try{ localStorage.setItem('nbl_tab', naam); }catch(e){}   // onthoud het tabblad (over herladen/app-wissel heen)
   TABS.forEach(t => { const v = $('#view-'+t); if(v) v.hidden = (t !== naam); });
   $$('.tabknop').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === naam)));
   if(naam === 'nieuws') markeerNieuwsGelezen();
@@ -189,7 +190,10 @@ async function naarApp(){
   $('#wie-rol').textContent = rol === 'beheerder' ? 'Beheerder' : 'Lid';
   $('#beheer-knop').hidden = (rol !== 'beheerder');
   toon('#app');
-  toonTab('overzicht');
+  // Kom terug op het laatst gebruikte tabblad (bijv. na het wisselen van app op de telefoon).
+  let startTab = 'overzicht';
+  try{ const bewaard = localStorage.getItem('nbl_tab'); if(bewaard && TABS.includes(bewaard)) startTab = bewaard; }catch(e){}
+  toonTab(startTab);
   laadNieuws(user.email);
   await laadBezetting();
   await laadBeschikbaarheidUren();
