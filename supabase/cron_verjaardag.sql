@@ -25,12 +25,12 @@ select cron.schedule(
   '1 * * * *',
   $$
   select net.http_post(
-    url     := 'https://sxvzpusyxqxectkpavom.supabase.co/functions/v1/ploeg-beheer',
+    url     := 'https://sxvzpusyxqxectkpavom.supabase.co/functions/v1/ploeg_beheer',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'service_role_key')
     ),
-    body    := jsonb_build_object('action','verjaardag_push','moment','jarige'),
+    body    := jsonb_build_object('action','verjaardag_push','moment','jarige','secret','<CRON_SECRET>'),
     timeout_milliseconds := 120000
   )
   where extract(hour from (now() at time zone 'Europe/Amsterdam')) = 0;
@@ -46,12 +46,12 @@ select cron.schedule(
   '0 * * * *',
   $$
   select net.http_post(
-    url     := 'https://sxvzpusyxqxectkpavom.supabase.co/functions/v1/ploeg-beheer',
+    url     := 'https://sxvzpusyxqxectkpavom.supabase.co/functions/v1/ploeg_beheer',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'service_role_key')
     ),
-    body    := jsonb_build_object('action','verjaardag_push','moment','iedereen'),
+    body    := jsonb_build_object('action','verjaardag_push','moment','iedereen','secret','<CRON_SECRET>'),
     timeout_milliseconds := 120000
   )
   where extract(hour from (now() at time zone 'Europe/Amsterdam')) = 7;

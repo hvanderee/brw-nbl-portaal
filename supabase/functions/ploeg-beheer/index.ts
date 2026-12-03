@@ -15,6 +15,8 @@ const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const PORTAL = Deno.env.get("PORTAL_URL") ?? "https://brandweernieuwbeijerland.nl/";
+// Gedeeld geheim waarmee de pg_cron-jobs de verjaardagspush mogen aanroepen (geen login).
+const CRON_SECRET = Deno.env.get("CRON_SECRET") ?? "";
 
 // Web push (VAPID). De private sleutel staat als secret in Supabase; de publieke matcht die in config.js.
 const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC") ?? "";
@@ -154,7 +156,9 @@ Deno.serve(async (req) => {
   // --- Systeemactie: verjaardagspush, aangeroepen door pg_cron met de service_role-sleutel (GEEN login) ---
   if (action === "verjaardag_push") {
     const authz = req.headers.get("Authorization") ?? "";
-    if (!SERVICE || authz !== `Bearer ${SERVICE}`) {
+    const okBearer = !!SERVICE && authz === `Bearer ${SERVICE}`;
+    const okSecret = !!CRON_SECRET && String(body.secret ?? "") === CRON_SECRET;
+    if (!okBearer && !okSecret) {
       return json({ ok: false, error: "unauthorized" }, 401);
     }
     const moment = body.moment === "jarige" ? "jarige" : "iedereen";
