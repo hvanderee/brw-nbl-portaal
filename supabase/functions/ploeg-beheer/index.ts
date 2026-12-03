@@ -14,7 +14,7 @@ import webpush from "npm:web-push@3.6.7";
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const PORTAL = Deno.env.get("PORTAL_URL") ?? "https://hvanderee.github.io/brw-nbl-portaal/";
+const PORTAL = Deno.env.get("PORTAL_URL") ?? "https://brandweernieuwbeijerland.nl/";
 
 // Web push (VAPID). De private sleutel staat als secret in Supabase; de publieke matcht die in config.js.
 const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC") ?? "";
@@ -37,6 +37,7 @@ async function stuurPush(
   admin: ReturnType<typeof createClient>,
   doelgroep: string[],
   payload: { title: string; body: string; url?: string; tag?: string },
+  opties?: { alleenEmails?: string[] },
 ): Promise<{ verstuurd: number; opgeruimd: number }> {
   let verstuurd = 0, opgeruimd = 0;
   if (!VAPID_PUBLIC || !VAPID_PRIVATE) return { verstuurd, opgeruimd };
@@ -45,9 +46,18 @@ async function stuurPush(
       .from("push_abonnement").select("id,user_id,endpoint,p256dh,auth");
     if (!abos || !abos.length) return { verstuurd, opgeruimd };
 
-    const iedereen = !doelgroep.length || doelgroep.includes("iedereen");
+    const alleenEmails = opties?.alleenEmails;
+    const iedereen = (!doelgroep.length || doelgroep.includes("iedereen")) && !(alleenEmails && alleenEmails.length);
     let toegestaneUids: Set<string> | null = null;
-    if (!iedereen) {
+    if (alleenEmails && alleenEmails.length) {
+      // Alleen naar specifieke personen (bijv. de jarige zelf): e-mail -> auth-uid.
+      toegestaneUids = new Set<string>();
+      const wens = new Set(alleenEmails.map((e) => e.toLowerCase()));
+      const { data: lijst } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      for (const u of lijst?.users ?? []) {
+        if (u.email && wens.has(u.email.toLowerCase())) toegestaneUids.add(u.id);
+      }
+    } else if (!iedereen) {
       const kols = doelgroep.filter((k) => KWAL_KOLOMMEN.has(k));
       toegestaneUids = new Set<string>();
       if (kols.length) {
@@ -125,7 +135,7 @@ Deno.serve(async (req) => {
   let body: { action?: string; id?: number; via?: string; code?: string; rij?: Record<string, unknown>;
     incident?: Record<string, unknown>; deelnemers?: Array<Record<string, unknown>>;
     incidenten?: Array<Record<string, unknown>>; opkomst?: Array<Record<string, unknown>>;
-    mededeling?: Record<string, unknown>; aantal?: number } = {};
+    mededeling?: Record<string, unknown>; aantal?: number; secret?: string; moment?: string } = {};
   try { body = await req.json(); } catch { /* status mag zonder body */ }
   const action = body.action ?? "status";
 
@@ -139,6 +149,55 @@ Deno.serve(async (req) => {
     if (!inv) return json({ ok: false, error: "Deze link is ongeldig of al gebruikt." }, 404);
     await admin.from("invites").delete().eq("code", code); // code is eenmalig
     return json({ ok: true, token_hash: inv.token_hash, type: inv.type });
+  }
+
+  // --- Systeemactie: verjaardagspush, aangeroepen door pg_cron met de service_role-sleutel (GEEN login) ---
+  if (action === "verjaardag_push") {
+    const authz = req.headers.get("Authorization") ?? "";
+    if (!SERVICE || authz !== `Bearer ${SERVICE}`) {
+      return json({ ok: false, error: "unauthorized" }, 401);
+    }
+    const moment = body.moment === "jarige" ? "jarige" : "iedereen";
+    // Dag + maand in Amsterdamse tijd (zomer-/wintertijd veilig).
+    const ams = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Amsterdam" }));
+    const dag = ams.getDate(), maand = ams.getMonth() + 1;
+    const { data: jar } = await admin.from("leden")
+      .select("naam,voornaam,email,geboortedag,geboortemaand,actief")
+      .eq("geboortedag", dag).eq("geboortemaand", maand);
+    const lijst = ((jar ?? []) as Record<string, unknown>[]).filter((j) => j.actief !== false);
+    if (!lijst.length) return json({ ok: true, jarigen: 0, verstuurd: 0 });
+
+    const voornaam = (j: Record<string, unknown>) =>
+      String(j.voornaam || String(j.naam || "").split(" ")[0] || j.naam || "").trim();
+
+    let verstuurd = 0;
+    if (moment === "jarige") {
+      // 00:01 — de jarige zelf, namens de ploeg.
+      for (const j of lijst) {
+        const email = j.email ? String(j.email) : "";
+        if (!email) continue;
+        const r = await stuurPush(admin, ["iedereen"], {
+          title: "🎉 Gefeliciteerd!",
+          body: "Gefeliciteerd met je verjaardag! Namens de hele ploeg een fijne dag 🚒🎂",
+          tag: "verjaardag-jarige",
+        }, { alleenEmails: [email] });
+        verstuurd += r.verstuurd;
+      }
+    } else {
+      // 07:00 — iedereen, met het verzoek om te feliciteren.
+      const namen = lijst.map(voornaam).filter(Boolean);
+      const wie = namen.length <= 1
+        ? (namen[0] ?? "Een lid")
+        : namen.slice(0, -1).join(", ") + " en " + namen[namen.length - 1];
+      const tekst = namen.length <= 1
+        ? `${wie} is vandaag jarig — feliciteer hem of haar! 🎉`
+        : `${wie} zijn vandaag jarig — feliciteer ze! 🎉`;
+      const r = await stuurPush(admin, ["iedereen"], {
+        title: "🎂 Jarig vandaag", body: tekst, tag: "verjaardag-iedereen",
+      });
+      verstuurd += r.verstuurd;
+    }
+    return json({ ok: true, jarigen: lijst.length, verstuurd });
   }
 
   // --- aanroeper verifiëren: moet een ingelogde beheerder zijn ---

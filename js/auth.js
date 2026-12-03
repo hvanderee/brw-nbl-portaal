@@ -16,6 +16,7 @@ function melding(el, tekst, type){ const m = $(el); m.textContent = tekst; m.cla
 
 let rolHuidig = 'lid';
 let leden = [];
+let verjaardagen = [];
 
 const hash = new URLSearchParams(location.hash.slice(1));
 const flow = hash.get('type');
@@ -195,6 +196,7 @@ async function naarApp(){
   try{ const bewaard = localStorage.getItem('nbl_tab'); if(bewaard && TABS.includes(bewaard)) startTab = bewaard; }catch(e){}
   toonTab(startTab);
   laadNieuws(user.email);
+  laadVerjaardagen();
   await laadBezetting();
   await laadBeschikbaarheidUren();
   await laadAggregaten();
@@ -421,6 +423,8 @@ function openForm(id){
   $('#m-achternaam').value = l ? (l.achternaam||'') : '';
   $('#m-email').value      = l ? (l.email||'') : '';
   $('#m-vpid').value       = l ? (l.vp_id||'') : '';
+  $('#m-gebdag').value     = l && l.geboortedag ? l.geboortedag : '';
+  $('#m-gebmaand').value   = l && l.geboortemaand ? String(l.geboortemaand) : '';
   $('#m-actief').checked   = l ? l.actief !== false : true;
   KWALS.forEach(([k]) => { const inp = $('#chk-'+k); inp.checked = l ? !!l[k] : false; inp.closest('.check').classList.toggle('aan', inp.checked); });
   melding('#m-melding','');
@@ -436,8 +440,10 @@ $('#f-lid').addEventListener('submit', async e => {
   e.preventDefault();
   const vn = $('#m-voornaam').value.trim(), an = $('#m-achternaam').value.trim();
   if(!vn || !an){ melding('#m-melding','Voornaam en achternaam zijn verplicht.', 'fout'); return; }
+  const gd = parseInt($('#m-gebdag').value, 10), gm = parseInt($('#m-gebmaand').value, 10);
   const rij = { voornaam:vn, achternaam:an, naam:(vn+' '+an),
-    email: $('#m-email').value.trim() || null, vp_id: $('#m-vpid').value.trim() || null, actief: $('#m-actief').checked };
+    email: $('#m-email').value.trim() || null, vp_id: $('#m-vpid').value.trim() || null, actief: $('#m-actief').checked,
+    geboortedag: (gd>=1 && gd<=31) ? gd : null, geboortemaand: (gm>=1 && gm<=12) ? gm : null };
   KWALS.forEach(([k]) => rij[k] = $('#chk-'+k).checked);
   const id = $('#m-id').value;
   $('#m-opslaan').disabled = true; melding('#m-melding','Opslaan…');
@@ -452,6 +458,7 @@ $('#f-lid').addEventListener('submit', async e => {
   if(error){ melding('#m-melding', vertaalFout(error.message), 'fout'); return; }
   sluitForm();
   await laadLeden();
+  laadVerjaardagen();
 });
 
 async function verwijderLid(id){
@@ -1029,6 +1036,51 @@ function renderOverzichtNieuws(){
     </button>`;
   }).join('');
   box.querySelectorAll('[data-ovber]').forEach(b => b.onclick = () => toonTab('nieuws'));
+}
+
+/* ============ Verjaardagen ============ */
+const MAAND_KORT = ['','jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+function voornaamVan(v){ return v.voornaam || (v.naam||'').split(' ')[0] || v.naam || ''; }
+function dagenTot(dag, maand){
+  const nu = new Date();
+  const t0 = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate());
+  let next = new Date(nu.getFullYear(), maand-1, dag);
+  if(next < t0) next = new Date(nu.getFullYear()+1, maand-1, dag);
+  return Math.round((next - t0) / 86400000);
+}
+async function laadVerjaardagen(){
+  try{
+    const { data } = await supabase.from('leden')
+      .select('naam,voornaam,geboortedag,geboortemaand,actief')
+      .not('geboortemaand','is',null).not('geboortedag','is',null);
+    verjaardagen = (data || []).filter(v => v.actief !== false);
+  }catch(e){ verjaardagen = []; }
+  renderVerjaardagen();
+}
+function renderVerjaardagen(){
+  const box = $('#verjaardagen'); const sec = $('#sec-verjaardagen');
+  if(!box) return;
+  if(!verjaardagen.length){ if(sec) sec.hidden = true; box.innerHTML = ''; return; }
+  const rijen = verjaardagen
+    .map(v => ({ ...v, dagen: dagenTot(v.geboortedag, v.geboortemaand) }))
+    .sort((a,b) => a.dagen - b.dagen);
+  // Alle jarigen van vandaag tonen + de eerstvolgende tot er minstens 5 staan.
+  const vandaag = rijen.filter(r => r.dagen === 0);
+  const rest = rijen.filter(r => r.dagen > 0).slice(0, Math.max(0, 5 - vandaag.length));
+  const toon = [...vandaag, ...rest];
+  if(sec) sec.hidden = false;
+  box.innerHTML = toon.map(r => {
+    const datum = r.geboortedag + ' ' + (MAAND_KORT[r.geboortemaand] || '');
+    let rel = datum;
+    if(r.dagen === 0) rel = 'vandaag jarig 🎉';
+    else if(r.dagen === 1) rel = 'morgen · ' + datum;
+    else if(r.dagen <= 7) rel = 'over ' + r.dagen + ' dagen · ' + datum;
+    else rel = datum;
+    return `<div class="verj-rij${r.dagen===0?' jarig':''}">
+      <span class="verj-naam">${r.dagen===0?'🎂 ':''}${esc(r.naam)}</span>
+      <span class="verj-dat">${esc(rel)}</span>
+    </div>`;
+  }).join('');
 }
 
 function updateBadge(){

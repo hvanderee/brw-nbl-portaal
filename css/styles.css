@@ -461,6 +461,15 @@ td .em{color:var(--slate);font-size:13px}
 .hl-tip{margin:10px 0 0;background:#F2F6F3;border:1px solid #CFE0D4;border-radius:10px;padding:10px 13px;color:#2b5e3f;font-size:14px}
 .hl-hr{height:1px;background:var(--line);border:0;margin:24px 0}
 
+/* --- Verjaardagen-widget op Overzicht --- */
+.verj{display:flex;flex-direction:column;gap:6px}
+.verj-rij{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--white);border:1px solid var(--line);border-radius:10px;padding:10px 13px}
+.verj-naam{font-weight:600;font-size:14.5px;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.verj-dat{font-size:12.5px;color:var(--dim);white-space:nowrap;flex:none}
+.verj-rij.jarig{background:#FFF7E8;border-color:#E7CE8F}
+.verj-rij.jarig .verj-naam{color:#8a6d1e}
+.verj-rij.jarig .verj-dat{color:#B8860B;font-weight:700}
+
 /* --- Laatste berichten op Overzicht --- */
 .ov-nieuws{display:flex;flex-direction:column;gap:8px}
 .ov-ber{display:block;width:100%;text-align:left;background:var(--white);border:1px solid var(--line);border-radius:10px;padding:11px 13px;cursor:pointer;font-family:inherit;transition:background .12s,border-color .12s}

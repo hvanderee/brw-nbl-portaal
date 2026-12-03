@@ -138,6 +138,10 @@
           <div class="sk"><h2>Kerncijfers</h2><small id="jaarlabel"></small></div>
           <div class="rooster r4" id="kpis"></div>
         </section>
+        <section class="sectie" id="sec-verjaardagen" hidden>
+          <div class="sk"><h2>Verjaardagen</h2><small>eerstvolgende jarigen</small></div>
+          <div class="verj" id="verjaardagen"></div>
+        </section>
       </div>
 
       <!-- ===== Beschikbaarheid ===== -->
@@ -777,6 +781,16 @@
       <div class="veld2">
         <div><label for="m-email">E-mailadres</label><input id="m-email" type="email"></div>
         <div><label for="m-vpid">Veiligheidspaspoort-id</label><input id="m-vpid" type="text" inputmode="numeric" placeholder="bijv. 42314499"></div>
+      </div>
+      <div class="veld2">
+        <div><label for="m-gebdag">Verjaardag — dag</label><input id="m-gebdag" type="number" min="1" max="31" inputmode="numeric" placeholder="bijv. 2"></div>
+        <div><label for="m-gebmaand">Maand</label><select id="m-gebmaand">
+          <option value="">—</option>
+          <option value="1">januari</option><option value="2">februari</option><option value="3">maart</option>
+          <option value="4">april</option><option value="5">mei</option><option value="6">juni</option>
+          <option value="7">juli</option><option value="8">augustus</option><option value="9">september</option>
+          <option value="10">oktober</option><option value="11">november</option><option value="12">december</option>
+        </select></div>
       </div>
       <label>Kwalificaties</label>
       <div class="checks" id="m-checks"></div>
