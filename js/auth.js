@@ -28,7 +28,7 @@ const inviteCode = new URLSearchParams(location.search).get('u');
 let herstelModus = (flow === 'recovery' || flow === 'invite') || !!inviteCode;
 
 /* ============ TABBLADEN ============ */
-const TABS = ['overzicht','nieuws','kazerne','beschikbaarheid','paraatheid','uitrukken','mijn','wedstrijden'];
+const TABS = ['overzicht','nieuws','beschikbaarheid','paraatheid','uitrukken','mijn','wedstrijden','kazerne'];
 let tabHuidig = 'overzicht';
 function toonTab(naam){
   tabHuidig = naam;
@@ -1275,7 +1275,20 @@ function bezetOpDag(key){
       eind: eind?eind.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):'',
       titel:it.titel, door:'Oefenavond', door_id:null, opmerking:it.locatie||'' });
   }
+  // Vaste wekelijkse oefenavond: elke donderdag 19:30–23:00. Niet tonen als er die avond al een
+  // agenda-item overlapt (dan is dát de oefenavond van die week).
+  const vast = vasteOefenavond(key);
+  if(vast){
+    const alAgenda = uit.some(x=> x.bron==='agenda' && (x.hele_dag || ((x.start||'00:00') < vast.eind && vast.start < (x.eind||'23:59'))));
+    if(!alAgenda) uit.push({ bron:'vast', id:'v'+key, hele_dag:false, start:vast.start, eind:vast.eind,
+      titel:'Oefenavond', door:'Vaste oefenavond', door_id:null, opmerking:'Standaard donderdagavond' });
+  }
   return uit.sort((a,b)=> (a.hele_dag?0:1)-(b.hele_dag?0:1) || (a.start||'').localeCompare(b.start||''));
+}
+/* Vaste oefenavond: donderdag (getDay()===4), 19:30–23:00. Geeft het tijdvak of null. */
+function vasteOefenavond(key){
+  const d = new Date(key+'T00:00:00');
+  return d.getDay()===4 ? { start:'19:30', eind:'23:00' } : null;
 }
 function kazWissel(delta){ kazMaand = new Date(kazMaand.getFullYear(), kazMaand.getMonth()+delta, 1); renderKazerne(); }
 function renderKazerne(){
@@ -1294,7 +1307,7 @@ function renderKazerne(){
     const key = kazKey(new Date(jaar,mnd,dag));
     const items = bezetOpDag(key);
     const heeftRes = items.some(x=>x.bron==='res');
-    const heeftAg = items.some(x=>x.bron==='agenda');
+    const heeftAg = items.some(x=>x.bron==='agenda'||x.bron==='vast');
     const cls = ['kaz-cel'];
     if(key===vandaag) cls.push('vandaag');
     if(items.length) cls.push('bezet');
@@ -1307,6 +1320,8 @@ function renderKazerne(){
   const komend = [];
   const grens = vandaag;
   const keys = new Set([...reserveringen.map(r=>r.datum), ...agenda.filter(a=>!a.voorlopig&&a.start_op).map(a=>kazKey(new Date(a.start_op)))]);
+  // Komende vaste oefenavonden (donderdagen, ~12 weken vooruit) ook in de lijst tonen.
+  for(let i=0;i<84;i++){ const d=new Date(); d.setDate(d.getDate()+i); if(d.getDay()===4) keys.add(kazKey(d)); }
   [...keys].filter(k=>k>=grens).sort().forEach(k=>{ const items=bezetOpDag(k); if(items.length) komend.push([k,items]); });
   if(!komend.length){ lijst.innerHTML = '<div class="kaart" style="color:var(--slate)">Nog geen reserveringen. Tik op een dag of op “+ Reserveren”.</div>'; return; }
   lijst.innerHTML = komend.slice(0,40).map(([k,items])=>{
@@ -1316,7 +1331,7 @@ function renderKazerne(){
       const tijd = x.hele_dag ? 'Hele dag' : (x.eind?`${x.start}–${x.eind}`:x.start);
       const mag = x.bron==='res' && (String(x.door_id)===String(mijnUserId) || rolHuidig==='beheerder');
       const del = mag ? `<button class="icoon" data-resdel="${x.id}" title="Verwijderen">🗑</button>` : '';
-      const tag = x.bron==='agenda' ? '<span class="kaz-tag ag">oefenavond</span>' : '';
+      const tag = (x.bron==='agenda'||x.bron==='vast') ? '<span class="kaz-tag ag">oefenavond</span>' : '';
       return `<div class="kaz-rij ${x.bron}">
         <div class="kaz-tijd">${esc(tijd)}</div>
         <div class="kaz-wat"><div class="kaz-doel">${esc(x.titel)} ${tag}</div>
@@ -1346,11 +1361,11 @@ function openResForm(id, dateKey){
 }
 function resToggleHeledag(){ const v=$('#res-heledag').checked; const t=$('#res-tijden'); if(t) t.hidden=v; }
 function resOverlap(datum, start, eind, heledag, negeerId){
-  return reserveringen.some(r=>{
-    if(r.datum!==datum) return false;
-    if(negeerId && r.id===negeerId) return false;
-    if(heledag || r.hele_dag) return true;
-    const s1=start||'00:00', e1=eind||'23:59', s2=hhmm(r.start_tijd)||'00:00', e2=hhmm(r.eind_tijd)||'23:59';
+  // Telt mee: andere reserveringen, oefenavonden uit de agenda én de vaste donderdagavond.
+  return bezetOpDag(datum).some(x=>{
+    if(x.bron==='res' && negeerId && x.id===negeerId) return false;
+    if(heledag || x.hele_dag) return true;
+    const s1=start||'00:00', e1=eind||'23:59', s2=x.start||'00:00', e2=x.eind||'23:59';
     return s1 < e2 && s2 < e1;
   });
 }
@@ -1369,7 +1384,7 @@ async function saveReservering(e){
   if(!heledag && start && eind && eind<=start){ $('#res-melding').textContent='De eindtijd moet na de begintijd liggen.'; return; }
   // Dubbele boeking: waarschuwen, en pas bij tweede klik toch vastleggen.
   if(resOverlap(datum, start, eind, heledag, id) && !resConflictOk){
-    const bez = bezetOpDag(datum).filter(x=>x.bron==='res').map(x=>x.hele_dag?'hele dag':`${x.start}${x.eind?'–'+x.eind:''}`).join(', ');
+    const bez = bezetOpDag(datum).map(x=>`${x.titel} — ${x.hele_dag?'hele dag':x.start+(x.eind?'–'+x.eind:'')}`).join('; ');
     $('#res-melding').innerHTML = `⚠️ De kazerne is dan al bezet (${esc(bez)}). Klik nogmaals op <b>Reserveren</b> om tóch vast te leggen.`;
     resConflictOk = true; return;
   }

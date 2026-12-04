@@ -627,9 +627,9 @@ td .em{color:var(--slate);font-size:13px}
 .kaz-dag{margin-bottom:14px}
 .kaz-dagkop{font-size:13px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.03em;margin:0 0 6px 2px}
 .kaz-rij{display:flex;align-items:flex-start;gap:14px;background:var(--white);border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:6px}
-.kaz-rij.agenda{background:#F4F5FB;border-color:#D4D7EC}
+.kaz-rij.agenda,.kaz-rij.vast{background:#F4F5FB;border-color:#D4D7EC}
 .kaz-tijd{flex:0 0 108px;font-weight:700;font-size:14px;color:var(--ink)}
-.kaz-rij.agenda .kaz-tijd{color:var(--blue)}
+.kaz-rij.agenda .kaz-tijd,.kaz-rij.vast .kaz-tijd{color:var(--blue)}
 .kaz-wat{flex:1 1 auto;min-width:0}
 .kaz-doel{font-weight:600;font-size:15px;color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .kaz-door{font-size:13px;color:var(--slate);margin-top:2px;overflow-wrap:anywhere}
