@@ -1150,7 +1150,7 @@ async function zetInAgenda(id){
     const s = new Date(it.start_op);
     const e = it.eind_op ? new Date(it.eind_op) : new Date(s.getTime() + (it.hele_dag?864e5:36e5));
     const fmt = d => it.hele_dag
-      ? `${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}`
+      ? `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`
       : `${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}00Z`;
     const q = new URLSearchParams({ action:'TEMPLATE', text: it.titel || 'Agendapunt',
       dates: `${fmt(s)}/${fmt(e)}`, details: it.omschrijving || '', location: it.locatie || '' });
