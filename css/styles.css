@@ -512,8 +512,8 @@ td .em{color:var(--slate);font-size:13px}
 .lk-klok{display:flex;flex-direction:column;line-height:1.05;color:#e9eef2;font-weight:700;letter-spacing:.07em}
 .lk-datum{font-size:3.2vmin}
 .lk-tijd{font-size:4.6vmin}
-.lk-logo{flex:1;display:flex;justify-content:center;align-items:center;min-width:0}
-.lk-logo img{height:11vmin;max-height:94px;width:auto;object-fit:contain}
+.lk-logo{flex:1 1 0;display:flex;justify-content:center;align-items:center;min-width:0}
+.lk-logo img{height:11vmin;max-height:94px;max-width:100%;width:auto;object-fit:contain}
 .lk-merk{text-align:right;font-size:4vmin;font-weight:700;line-height:1.05;color:#ff3d2e;letter-spacing:.08em;text-shadow:0 0 14px rgba(255,61,46,.5)}
 .lk-status{width:2.2vmin;height:2.2vmin;min-width:14px;min-height:14px;border-radius:50%;background:#2ecc71;box-shadow:0 0 12px #2ecc71;flex:0 0 auto}
 .lk-status.off{background:#c0392b;box-shadow:0 0 12px #c0392b}
@@ -532,6 +532,14 @@ td .em{color:var(--slate);font-size:13px}
 .lk-sluit{position:fixed;top:calc(2.2vmin + env(safe-area-inset-top));right:calc(2.2vmin + env(safe-area-inset-right));width:5vmin;height:5vmin;min-width:36px;min-height:36px;
   background:rgba(255,255,255,.06);border:1px solid #4a4a4a;color:#cfd6db;border-radius:50%;font-size:2.4vmin;cursor:pointer;display:grid;place-items:center;z-index:2}
 .lk-sluit:hover{color:#fff;border-color:#ff3d2e}
+/* Smalle schermen: header compacter zodat het logo de teksten niet raakt */
+@media (max-width:620px){
+  .lk-top{gap:2.2vmin;padding-right:12vmin}
+  .lk-datum{font-size:3vmin}
+  .lk-tijd{font-size:4vmin}
+  .lk-logo img{height:9vmin}
+  .lk-merk{font-size:3.1vmin;letter-spacing:.03em}
+}
 
 /* --- Verjaardagen-widget op Overzicht --- */
 .verj{display:flex;flex-direction:column;gap:6px}
