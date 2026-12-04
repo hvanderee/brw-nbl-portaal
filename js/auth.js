@@ -1482,6 +1482,47 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
   const pad = (n) => String(n).padStart(2,'0');
   const lkEsc = (s) => { const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; };
 
+  // Dienstfilter: kies welke diensten in beeld komen. Per scope verschilt wat beschikbaar is.
+  const DIENST_META = { brandweer:{label:'Brandweer', icoon:'🚒'}, ambulance:{label:'Ambulance', icoon:'🚑'}, politie:{label:'Politie', icoon:'🚓'} };
+  const dienstSel = { brandweer:true, ambulance:true, politie:true };
+  let laatstePayload = null;
+  function beschikbareDiensten(sc){ return sc==='zhz' ? ['brandweer','ambulance'] : sc==='rr' ? ['brandweer','ambulance','politie'] : []; }
+  function clampDienst(){ const av = beschikbareDiensten(scope); if(av.length && !av.some(d=>dienstSel[d])) av.forEach(d=>{ dienstSel[d]=true; }); }
+  function bouwDienstBalk(){
+    const bar = el('lk-dienst'); if(!bar) return;
+    const av = beschikbareDiensten(scope);
+    if(av.length < 2){ bar.hidden = true; bar.innerHTML = ''; return; }      // nbl: enkel brandweer → geen filter
+    bar.hidden = false;
+    bar.innerHTML = av.map(d => `<button class="lk-dienstknop d-${d}${dienstSel[d]?' aan':''}" type="button" data-dienst="${d}" aria-pressed="${dienstSel[d]?'true':'false'}">${DIENST_META[d].icoon} ${DIENST_META[d].label}</button>`).join('');
+    bar.querySelectorAll('.lk-dienstknop').forEach(b => b.onclick = () => toggleDienst(b.dataset.dienst));
+  }
+  function toggleDienst(d){
+    const av = beschikbareDiensten(scope); if(!av.includes(d)) return;
+    const aantalAan = av.filter(x=>dienstSel[x]).length;
+    if(dienstSel[d] && aantalAan <= 1) return;         // minstens één dienst blijft aan
+    dienstSel[d] = !dienstSel[d];
+    const b = el('lk-dienst').querySelector(`[data-dienst="${d}"]`);
+    if(b){ b.classList.toggle('aan', dienstSel[d]); b.setAttribute('aria-pressed', dienstSel[d]?'true':'false'); }
+    herteken();
+  }
+  function kiesMelding(p){
+    if(!p) return null;
+    const av = beschikbareDiensten(scope);
+    if(!av.length) return p.melding || null;           // nbl: enkel brandweer
+    const d = p.diensten || {};
+    let best = null;
+    for(const k of av){ if(dienstSel[k] && d[k] && (!best || new Date(d[k].ontvangen) > new Date(best.ontvangen))) best = d[k]; }
+    return best;
+  }
+  function herteken(){ render(kiesMelding(laatstePayload)); }
+  function lkControls(){ return Array.from(lk.querySelectorAll('.lk-knop, .lk-dienstknop, .lk-sluit')).filter(x => x.offsetParent !== null); }
+  function stapFocus(lijst, richting){
+    if(!lijst.length) return;
+    let i = lijst.indexOf(document.activeElement);
+    i = (i < 0) ? (richting > 0 ? 0 : lijst.length - 1) : (i + richting + lijst.length) % lijst.length;
+    try{ lijst[i].focus(); }catch(e){}
+  }
+
   // Geluid: alarm bij een nieuwe, echte NBL-melding. Ontgrendeld bij de knopdruk (browservereiste).
   let audioCtx = null, lastNblId = null, nblInit = false;
   function unlockAudio(){ try{ if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if(audioCtx.state === 'suspended') audioCtx.resume(); }catch(e){} }
@@ -1519,20 +1560,24 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
   function zetScope(s){
     scope = ['nbl','zhz','rr'].includes(s) ? s : 'nbl';
     lk.querySelectorAll('.lk-knop').forEach(x => x.classList.toggle('aan', x.dataset.scope === scope));
+    clampDienst();
+    bouwDienstBalk();
   }
   function tijdKort(iso){ try{ const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }catch(e){ return ''; } }
 
   async function fetchScope(sc){
     const r = await fetch(FUNC, { method:'POST', headers:{ 'Content-Type':'application/json', 'apikey':SUPABASE_KEY, 'Authorization':'Bearer '+SUPABASE_KEY }, body: JSON.stringify({ action:'p2000_live', scope: sc }) });
     const j = await r.json();
-    return (j && j.melding) || null;
+    return j || null;
   }
   function render(m){
     const box = el('lk-melding'), voet = el('lk-voet-tekst');
+    if(box) box.classList.remove('leeg','dienst-brandweer','dienst-ambulance','dienst-politie');
     if(m && m.bericht){
       const plaats = (m.plaats || '').toUpperCase();
       const prio = (m.prioriteit != null) ? `<span class="lk-prio">PRIO ${m.prioriteit}${plaats ? ' &middot; ' + lkEsc(plaats) : ''}</span>` : '';
-      if(box){ box.classList.remove('leeg'); box.innerHTML = prio + lkEsc(m.bericht); }
+      const kleur = ['brandweer','ambulance','politie'].includes(m.dienst) ? m.dienst : 'brandweer';
+      if(box){ box.classList.add('dienst-' + kleur); box.innerHTML = prio + lkEsc(m.bericht); }
       if(voet) voet.textContent = m.ontvangen ? ('MELDING ' + tijdKort(m.ontvangen)) : '';
     } else {
       if(box){ box.classList.add('leeg'); box.textContent = 'GEEN RECENTE MELDING'; }
@@ -1541,13 +1586,13 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
   }
   async function tick(){
     const st = el('lk-status');
-    let nblM = null, dispM = null, ok = true;
-    try{ nblM = await fetchScope('nbl'); }catch(e){ ok = false; }
-    if(scope === 'nbl'){ dispM = nblM; }
-    else { try{ dispM = await fetchScope(scope); }catch(e){ ok = false; } }
-    render(dispM);
+    let nblP = null, ok = true;
+    try{ nblP = await fetchScope('nbl'); }catch(e){ ok = false; }
+    if(scope === 'nbl'){ laatstePayload = nblP; }
+    else { try{ laatstePayload = await fetchScope(scope); }catch(e){ ok = false; } }
+    render(kiesMelding(laatstePayload));
     if(st) st.classList.toggle('off', !ok);
-    checkNbl(nblM);   // NBL-alarm klinkt ongeacht welke scope in beeld staat
+    checkNbl(nblP && nblP.melding || null);   // NBL-alarm klinkt ongeacht welke scope/dienst in beeld staat
   }
 
   function start(initScope){
@@ -1558,6 +1603,7 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
     tekenKlok(); if(!klokTimer) klokTimer = setInterval(tekenKlok, 1000);
     tick(); if(timer) clearInterval(timer); timer = setInterval(tick, 15000);
     try{ if(document.documentElement.requestFullscreen){ const p = document.documentElement.requestFullscreen(); if(p && p.catch) p.catch(() => {}); } }catch(e){}
+    const act = lk.querySelector('.lk-knop.aan'); if(act){ try{ act.focus(); }catch(e){} }   // zodat de afstandsbediening meteen kan navigeren
   }
   function stop(){
     lk.hidden = true;
@@ -1566,6 +1612,14 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
   }
   document.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => start(b.dataset.lk));
   const sb = el('lk-sluit'); if(sb) sb.onclick = stop;
-  document.addEventListener('keydown', (e) => { if(!lk.hidden && e.key === 'Escape') stop(); });
+  // Bediening met afstandsbediening/toetsenbord: pijltjes = focus verplaatsen, OK/Enter = kiezen,
+  // 1/2/3 = brandweer/ambulance/politie aan-uit, Esc = sluiten.
+  document.addEventListener('keydown', (e) => {
+    if(lk.hidden) return;
+    if(e.key === 'Escape'){ stop(); return; }
+    if(e.key === 'ArrowRight' || e.key === 'ArrowDown'){ e.preventDefault(); stapFocus(lkControls(), 1); }
+    else if(e.key === 'ArrowLeft' || e.key === 'ArrowUp'){ e.preventDefault(); stapFocus(lkControls(), -1); }
+    else if(e.key === '1' || e.key === '2' || e.key === '3'){ const d = beschikbareDiensten(scope)[parseInt(e.key,10)-1]; if(d){ e.preventDefault(); toggleDienst(d); } }
+  });
   lk.querySelectorAll('.lk-knop').forEach(b => b.onclick = () => { unlockAudio(); zetScope(b.dataset.scope); tick(); });
 })();

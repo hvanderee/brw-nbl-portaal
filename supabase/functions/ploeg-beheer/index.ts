@@ -297,6 +297,16 @@ Deno.serve(async (req) => {
     if (!DASH) return json({ ok: false, error: "geen sleutel" }, 500);
     const H = { "Accept": "application/json", "Authorization": "Bearer " + DASH };
     let latest: Record<string, unknown> | null = null;
+    let latestD = "brandweer";
+    const perD: Record<string, Record<string, unknown> | null> = { brandweer: null, ambulance: null, politie: null };
+    const DIENST_CAP: Record<string, string> = { "001403003": "brandweer", "001400999": "brandweer", "001420999": "ambulance", "001423001": "ambulance", "001430020": "politie" };
+    const dienstVan = (m: Record<string, unknown>, cap: string) => {
+      if (DIENST_CAP[cap]) return DIENST_CAP[cap];
+      const s = String(m.service ?? "").toLowerCase();
+      if (s.includes("ambu")) return "ambulance";
+      if (s.includes("polit") || s.includes("police")) return "politie";
+      return "brandweer";
+    };
     const nieuwer = (a: Record<string, unknown>, b: Record<string, unknown> | null) =>
       !b || new Date(String(a.received_at)) > new Date(String(b.received_at));
     // Capcodes per scope: nbl = eigen post-capcodes; zhz/rr = regionale meldtafel-capcodes.
@@ -312,10 +322,15 @@ Deno.serve(async (req) => {
         const r = await fetch(`https://dashpatch.pijlwagen.dev/api/v1/capcodes/${cap}/messages?per_page=5`, { headers: H });
         if (!r.ok) continue;
         const j = await r.json();
-        for (const m of (j?.data ?? [])) { if (nieuwer(m, latest)) latest = m; }
+        for (const m of (j?.data ?? [])) {
+          const d = dienstVan(m, cap);
+          if (nieuwer(m, perD[d])) perD[d] = m;
+          if (nieuwer(m, latest)) { latest = m; latestD = d; }
+        }
       }
     } catch { /* bron tijdelijk weg */ }
-    const payload = { scope, melding: latest ? pick(latest) : null };
+    const pickD = (m: Record<string, unknown> | null, d: string) => (m ? { ...pick(m), dienst: d } : null);
+    const payload = { scope, melding: latest ? { ...pick(latest), dienst: latestD } : null, diensten: { brandweer: pickD(perD.brandweer, "brandweer"), ambulance: pickD(perD.ambulance, "ambulance"), politie: pickD(perD.politie, "politie") } };
     await admin.from("p2000_live_cache").upsert({ scope, payload, ts: new Date().toISOString() });
     return json({ ok: true, cached: false, ...payload });
   }

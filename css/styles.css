@@ -522,10 +522,27 @@ td .em{color:var(--slate);font-size:13px}
   padding:1.2vmin 2.4vmin;font-size:2vmin;font-weight:600;cursor:pointer;letter-spacing:.03em;font-family:inherit;transition:all .12s}
 .lk-knop:hover{border-color:#ff3d2e;color:#fff}
 .lk-knop.aan{background:#ff3d2e;border-color:#ff3d2e;color:#fff}
+/* TV-afstandsbediening: duidelijke focus-rand op elke bedienknop */
+.lk-knop:focus-visible,.lk-dienstknop:focus-visible,.lk-sluit:focus-visible{outline:none;box-shadow:0 0 0 .45vmin #fff,0 0 2.4vmin rgba(255,255,255,.6)}
+/* Dienstfilter: brandweer/ambulance/politie afzonderlijk of samen aanzetten */
+.lk-dienst{display:flex;gap:1.4vmin;flex-wrap:wrap;justify-content:center;margin:0 0 1.6vmin}
+.lk-dienst[hidden]{display:none}
+.lk-dienstknop{background:#141414;border:1.6px solid #4a4a4a;color:#9aa0a6;border-radius:999px;
+  padding:1vmin 2.6vmin;font-size:2vmin;font-weight:700;cursor:pointer;letter-spacing:.03em;font-family:inherit;
+  opacity:.5;transition:all .12s;display:inline-flex;align-items:center;gap:.8vmin}
+.lk-dienstknop.aan{opacity:1}
+.lk-dienstknop.d-brandweer.aan{background:rgba(255,61,46,.16);border-color:#ff3d2e;color:#ff6a5c}
+.lk-dienstknop.d-ambulance.aan{background:rgba(255,210,26,.16);border-color:#ffd21a;color:#ffdf5e}
+.lk-dienstknop.d-politie.aan{background:rgba(59,163,255,.16);border-color:#3ba3ff;color:#7cc1ff}
+.lk-dienstknop:not(.aan):hover{opacity:.82;color:#e6e6e6}
 .lk-scherm{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:2vmin;min-height:0}
 .lk-melding{font-size:7vmin;line-height:1.15;font-weight:700;color:#ff3d2e;text-transform:uppercase;letter-spacing:.05em;
   text-shadow:0 0 20px rgba(255,61,46,.45);word-break:break-word;max-width:94vw}
 .lk-melding.leeg{color:#8a2b24;font-size:5vmin}
+/* Kleur per dienst: brandweer rood, ambulance geel, politie blauw */
+.lk-melding.dienst-brandweer{color:#ff3d2e;text-shadow:0 0 20px rgba(255,61,46,.45)}
+.lk-melding.dienst-ambulance{color:#ffd21a;text-shadow:0 0 20px rgba(255,210,26,.42)}
+.lk-melding.dienst-politie{color:#3ba3ff;text-shadow:0 0 20px rgba(59,163,255,.45)}
 .lk-melding .lk-prio{display:block;font-size:3.2vmin;color:#fff;margin-bottom:1.6vmin;letter-spacing:.1em;text-shadow:none}
 .lk-voet{display:flex;flex-direction:column;align-items:center;gap:.6vmin;color:#cfd6db;font-size:3vmin;letter-spacing:.12em;padding-top:1vmin;min-height:4vmin}
 .lk-voet .lk-info{font-size:1.8vmin;color:#7a8187;letter-spacing:.05em}
