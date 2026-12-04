@@ -481,6 +481,7 @@ async function verwijderLid(id){
 
 /* ============ HANDMATIGE UITRUKKEN OP UITRUK-NIVEAU (BEHEER) ============ */
 let incidenten = [];
+let conceptUitrukken = [];
 let verbergen = [];
 let typecorrecties = [];
 let uitrukFilter = '';
@@ -513,10 +514,12 @@ async function laadUitrukken(){
   if(e1){ melding('#uitruk-melding', vertaalFout(e1.message), 'fout'); return; }
   if(e2){ melding('#verb-melding', vertaalFout(e2.message), 'fout'); }
   if(e3){ melding('#typecorr-melding', vertaalFout(e3.message), 'fout'); }
-  incidenten = inc || [];
+  incidenten = (inc || []).filter(i => !i.concept);          // handmatige uitrukken
+  conceptUitrukken = (inc || []).filter(i => i.concept);     // automatisch uit P2000
   verbergen = verb || [];
   typecorrecties = tc || [];
   renderUitrukken();
+  renderConcepten();
   renderVerbergen();
   renderTypecorr();
 }
@@ -548,6 +551,22 @@ function renderUitrukken(){
   }).join('');
   body.querySelectorAll('[data-iedit]').forEach(b => b.onclick = () => openInc(Number(b.dataset.iedit)));
   body.querySelectorAll('[data-idel]').forEach(b => b.onclick = () => verwijderInc(Number(b.dataset.idel)));
+}
+
+// Automatische alarmeringen (concept-uitrukken uit P2000): read-only, laatste 30 dagen.
+function renderConcepten(){
+  const blok = $('#concept-blok'), body = $('#concept-body'); if(!body) return;
+  const grens = Date.now() - 30*24*3600*1000;
+  const lijst = conceptUitrukken
+    .filter(i => i.begin_op && new Date(i.begin_op).getTime() >= grens)
+    .sort((a,b) => (b.begin_op||'').localeCompare(a.begin_op||''));
+  if(blok) blok.hidden = !lijst.length;
+  const telt = $('#concept-telt'); if(telt) telt.textContent = lijst.length + (lijst.length===1 ? ' alarmering' : ' alarmeringen');
+  body.innerHTML = lijst.map(i => {
+    const tijd = i.begin_op ? `<span class="pct">${new Date(i.begin_op).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</span>` : '';
+    const prio = (i.prioriteit != null && i.prioriteit !== '') ? `<span class="prio P${esc(String(i.prioriteit))}">P${esc(String(i.prioriteit))}</span>` : '<span class="dim">–</span>';
+    return `<tr><td>${i.begin_op?dkort(i.begin_op):'–'}${tijd}</td><td>${prio}</td><td>${esc(i.melding||'–')}</td><td>${esc(i.plaats||'–')}</td></tr>`;
+  }).join('');
 }
 
 function renderVerbergen(){

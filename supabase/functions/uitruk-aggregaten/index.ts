@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
       alles("vp_incidenten", "gebeurtenis_id,begin_op,prioriteit,object_functie,classificatie,sub_classificatie,city_name,street_full,eenheden"),
       alles("vp_opkomst", "gebeurtenis_id,user_id,opkomst,eenheid_id,uitgerukt_op,rol"),
       alles("leden", "naam,voornaam,achternaam,vp_id"),
-      alles("uitruk_incidenten", "id,begin_op,tijd_bekend,prioriteit,melding,straat,plaats,classificatie,sub_classificatie"),
+      alles("uitruk_incidenten", "id,begin_op,tijd_bekend,prioriteit,melding,straat,plaats,classificatie,sub_classificatie,concept"),
       alles("uitruk_deelnemers", "incident_id,user_id,opkomst,rol"),
       alles("uitruk_verbergen", "user_id,gebeurtenis_id,eenheid_id,opkomst"),
       alles("uitruk_type_correctie", "gebeurtenis_id,classificatie,sub_classificatie"),
@@ -111,7 +111,8 @@ Deno.serve(async (req) => {
     for (const i of incById.values()) { const t = Date.parse(i.begin_op); if (isFinite(t)) vpTijdenAlle.push(t); }
     const handDubbel = (iso: unknown): boolean => { const t = Date.parse(String(iso)); return isFinite(t) && vpTijdenAlle.some((x) => Math.abs(x - t) <= 2 * 3600 * 1000); };
     const handById = new Map<number, Record<string, unknown>>();
-    for (const h of handInc) { if (handDubbel(h.begin_op)) continue; handById.set(Number(h.id), h); }
+    // concept-uitrukken (automatisch uit P2000) tellen niet mee tot VP het echte incident levert.
+    for (const h of handInc) { if (h.concept) continue; if (handDubbel(h.begin_op)) continue; handById.set(Number(h.id), h); }
     // handmatige deelnemers per user_id
     const handPerUser = new Map<string, Row[]>();
     for (const d of handDeel) {

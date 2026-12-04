@@ -258,11 +258,12 @@ Deno.serve(async (req) => {
         const uitruk = triggerCaps.has(cap) && !isTest && vers && (dienst === "brandweer" || (prio != null && prio <= 2));
         if (uitruk) {
           const key = incId != null ? "i" + incId : "m" + dpId;
-          if (!pushUitruk.has(key)) pushUitruk.set(key, { bericht, plaats });
+          if (!pushUitruk.has(key)) pushUitruk.set(key, { bericht, plaats, prio, ontv, pid: incId ?? dpId });
         }
       }
     }
 
+    let concepten = 0;
     for (const [, info] of pushUitruk) {
       try {
         const r = await stuurPush(admin, ["iedereen"], {
@@ -272,9 +273,21 @@ Deno.serve(async (req) => {
         });
         gepusht += r.verstuurd;
       } catch { /* best-effort */ }
+      // Concept-uitruk klaarzetten (ontdubbeld op p2000_incident_id via de unieke index).
+      // Telt NIET mee in de statistieken (de aggregatie slaat concept=true over) en wordt vanzelf
+      // overbodig zodra VP het echte incident levert (bestaande 2-uurs-ontdubbeling in de aggregatie).
+      try {
+        const { error: ce } = await admin.from("uitruk_incidenten").upsert({
+          begin_op: info.ontv, tijd_bekend: true,
+          prioriteit: info.prio != null ? String(info.prio) : null,
+          melding: info.bericht || "P2000-alarmering", plaats: info.plaats,
+          concept: true, bron: "p2000", p2000_incident_id: info.pid,
+        }, { onConflict: "p2000_incident_id", ignoreDuplicates: true });
+        if (!ce) concepten++;
+      } catch { /* best-effort */ }
     }
 
-    return json({ ok: true, capcodes: capList.length, nieuw, gepusht });
+    return json({ ok: true, capcodes: capList.length, nieuw, gepusht, concepten });
   }
 
   // --- Publieke actie: live lichtkrant-data (GEEN login; publieke P2000-info, gecachet) ---
