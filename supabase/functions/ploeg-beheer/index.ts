@@ -301,8 +301,8 @@ Deno.serve(async (req) => {
       !b || new Date(String(a.received_at)) > new Date(String(b.received_at));
     // Capcodes per scope: nbl = eigen post-capcodes; zhz/rr = regionale meldtafel-capcodes.
     let capcodes: string[] = [];
-    if (scope === "zhz") capcodes = ["001403003"];
-    else if (scope === "rr") capcodes = ["001400999"];
+    if (scope === "zhz") capcodes = ["001403003", "001423001"];                                   // brandweer + ambulance ZHZ
+    else if (scope === "rr") capcodes = ["001400999", "001403003", "001420999", "001423001", "001430020"]; // RR + ZHZ: brandweer, ambulance, politie
     else {
       const { data: caps } = await admin.from("p2000_capcodes").select("capcode").eq("actief", true);
       capcodes = ((caps ?? []) as Array<{ capcode: string }>).map((c) => String(c.capcode));
