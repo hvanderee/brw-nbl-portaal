@@ -497,6 +497,7 @@ td .em{color:var(--slate);font-size:13px}
 .wi-kop{display:flex;align-items:center;gap:10px;font-size:14px}
 .wi-jaar{flex:0 0 auto;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 .wi-plaats{font-weight:600;color:var(--ink)}
+.wi-klasse{flex:0 0 auto;font-size:12px;font-weight:600;color:var(--slate);background:var(--white);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}
 .wi-uit{margin-left:auto;color:var(--slate);white-space:nowrap}
 .wi-ploeg{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 /* Lichtkrant-link op de loginpagina (onder de inlog, boven "Onderdeel van") */

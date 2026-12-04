@@ -1301,7 +1301,8 @@ function openWedInfo(key){
       const kamp = String(w.uitslag)==='1';
       const pl = Array.isArray(w.ploeg) ? w.ploeg.filter(Boolean) : [];
       const ploeg = pl.length ? `<div class="wi-ploeg">${pl.map(nm=>`<span class="wed-naam">${esc(nm)}</span>`).join('')}</div>` : '';
-      return `<div class="wi-rij${kamp?' wed-kampioen':''}"><div class="wi-kop"><span class="wi-jaar">${esc(jaar)}</span><span class="wi-plaats">${kamp?'🏆 ':''}${esc(w.plaats||'')}</span><span class="wi-uit">${uit}</span></div>${ploeg}</div>`;
+      const klasse = w.klasse ? `<span class="wi-klasse">${esc(w.klasse)}</span>` : '';
+      return `<div class="wi-rij${kamp?' wed-kampioen':''}"><div class="wi-kop"><span class="wi-jaar">${esc(jaar)}</span><span class="wi-plaats">${kamp?'🏆 ':''}${esc(w.plaats||'')}</span>${klasse}<span class="wi-uit">${uit}</span></div>${ploeg}</div>`;
     }).join('') : '<p class="sub">Nog geen wedstrijden.</p>';
   }
   $('#overlay-wedinfo').hidden = false;
