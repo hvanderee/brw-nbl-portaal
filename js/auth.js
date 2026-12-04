@@ -1316,13 +1316,11 @@ function renderKazerne(){
   }
   kal.innerHTML = cells;
   kal.querySelectorAll('[data-kazdag]').forEach(b=> b.onclick = ()=> openResForm(null, b.dataset.kazdag));
-  // Lijst: komende bezettingen vanaf vandaag.
+  // Lijst: enkel de échte reserveringen vanaf vandaag (oefenavonden staan al in de kalender).
   const komend = [];
   const grens = vandaag;
-  const keys = new Set([...reserveringen.map(r=>r.datum), ...agenda.filter(a=>!a.voorlopig&&a.start_op).map(a=>kazKey(new Date(a.start_op)))]);
-  // Komende vaste oefenavonden (donderdagen, ~12 weken vooruit) ook in de lijst tonen.
-  for(let i=0;i<84;i++){ const d=new Date(); d.setDate(d.getDate()+i); if(d.getDay()===4) keys.add(kazKey(d)); }
-  [...keys].filter(k=>k>=grens).sort().forEach(k=>{ const items=bezetOpDag(k); if(items.length) komend.push([k,items]); });
+  const keys = [...new Set(reserveringen.map(r=>r.datum))].filter(k=>k>=grens).sort();
+  keys.forEach(k=>{ const items=bezetOpDag(k).filter(x=>x.bron==='res'); if(items.length) komend.push([k,items]); });
   if(!komend.length){ lijst.innerHTML = '<div class="kaart" style="color:var(--slate)">Nog geen reserveringen. Tik op een dag of op “+ Reserveren”.</div>'; return; }
   lijst.innerHTML = komend.slice(0,40).map(([k,items])=>{
     const d = new Date(k+'T00:00:00');
