@@ -1481,6 +1481,34 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
   const FUNC = SUPABASE_URL + '/functions/v1/ploeg_beheer';
   const pad = (n) => String(n).padStart(2,'0');
   const lkEsc = (s) => { const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; };
+
+  // Geluid: alarm bij een nieuwe, echte NBL-melding. Ontgrendeld bij de knopdruk (browservereiste).
+  let audioCtx = null, lastNblId = null, nblInit = false;
+  function unlockAudio(){ try{ if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if(audioCtx.state === 'suspended') audioCtx.resume(); }catch(e){} }
+  function alarmGeluid(){
+    if(!audioCtx) return;
+    const nu = audioCtx.currentTime;
+    for(let i=0;i<6;i++){
+      const t = nu + i*0.32;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'square'; o.frequency.value = (i % 2 === 0) ? 880 : 1245;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.3, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t); o.stop(t + 0.28);
+    }
+  }
+  function isEchteAlarm(m){
+    return !!(m && m.bericht && !/^\s*test\b/i.test(m.bericht) && (m.dienst === 'brandweer' || (m.prioriteit != null && m.prioriteit <= 2)));
+  }
+  function checkNbl(m){
+    const id = m && m.id;
+    if(id == null) return;                              // geen data: niets doen (geen reset)
+    if(!nblInit){ lastNblId = id; nblInit = true; return; }  // eerste observatie: niet piepen
+    if(id !== lastNblId){ const nieuw = isEchteAlarm(m); lastNblId = id; if(nieuw) alarmGeluid(); }
+  }
+
   function tekenKlok(){
     const d = new Date();
     const k = el('lk-klok'); if(!k) return;
@@ -1493,30 +1521,42 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
     lk.querySelectorAll('.lk-knop').forEach(x => x.classList.toggle('aan', x.dataset.scope === scope));
   }
   function tijdKort(iso){ try{ const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }catch(e){ return ''; } }
-  async function haal(){
-    const st = el('lk-status'), box = el('lk-melding'), voet = el('lk-voet-tekst');
-    try{
-      const r = await fetch(FUNC, { method:'POST', headers:{ 'Content-Type':'application/json', 'apikey':SUPABASE_KEY, 'Authorization':'Bearer '+SUPABASE_KEY }, body: JSON.stringify({ action:'p2000_live', scope }) });
-      const j = await r.json();
-      if(st) st.classList.remove('off');
-      const m = j && j.melding;
-      if(m && m.bericht){
-        const plaats = (m.plaats || '').toUpperCase();
-        const prio = (m.prioriteit != null) ? `<span class="lk-prio">PRIO ${m.prioriteit}${plaats ? ' &middot; ' + lkEsc(plaats) : ''}</span>` : '';
-        if(box){ box.classList.remove('leeg'); box.innerHTML = prio + lkEsc(m.bericht); }
-        if(voet) voet.textContent = m.ontvangen ? ('MELDING ' + tijdKort(m.ontvangen)) : '';
-      } else {
-        if(box){ box.classList.add('leeg'); box.textContent = 'GEEN RECENTE MELDING'; }
-        if(voet) voet.textContent = '';
-      }
-    }catch(e){ if(st) st.classList.add('off'); }
+
+  async function fetchScope(sc){
+    const r = await fetch(FUNC, { method:'POST', headers:{ 'Content-Type':'application/json', 'apikey':SUPABASE_KEY, 'Authorization':'Bearer '+SUPABASE_KEY }, body: JSON.stringify({ action:'p2000_live', scope: sc }) });
+    const j = await r.json();
+    return (j && j.melding) || null;
   }
+  function render(m){
+    const box = el('lk-melding'), voet = el('lk-voet-tekst');
+    if(m && m.bericht){
+      const plaats = (m.plaats || '').toUpperCase();
+      const prio = (m.prioriteit != null) ? `<span class="lk-prio">PRIO ${m.prioriteit}${plaats ? ' &middot; ' + lkEsc(plaats) : ''}</span>` : '';
+      if(box){ box.classList.remove('leeg'); box.innerHTML = prio + lkEsc(m.bericht); }
+      if(voet) voet.textContent = m.ontvangen ? ('MELDING ' + tijdKort(m.ontvangen)) : '';
+    } else {
+      if(box){ box.classList.add('leeg'); box.textContent = 'GEEN RECENTE MELDING'; }
+      if(voet) voet.textContent = '';
+    }
+  }
+  async function tick(){
+    const st = el('lk-status');
+    let nblM = null, dispM = null, ok = true;
+    try{ nblM = await fetchScope('nbl'); }catch(e){ ok = false; }
+    if(scope === 'nbl'){ dispM = nblM; }
+    else { try{ dispM = await fetchScope(scope); }catch(e){ ok = false; } }
+    render(dispM);
+    if(st) st.classList.toggle('off', !ok);
+    checkNbl(nblM);   // NBL-alarm klinkt ongeacht welke scope in beeld staat
+  }
+
   function start(initScope){
+    unlockAudio();
     zetScope(initScope || 'nbl');
     lk.hidden = false;
     const box = el('lk-melding'); if(box){ box.classList.add('leeg'); box.textContent = 'VERBINDEN…'; }
     tekenKlok(); if(!klokTimer) klokTimer = setInterval(tekenKlok, 1000);
-    haal(); if(timer) clearInterval(timer); timer = setInterval(haal, 15000);
+    tick(); if(timer) clearInterval(timer); timer = setInterval(tick, 15000);
     try{ if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }catch(e){}
   }
   function stop(){
@@ -1527,5 +1567,5 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => start(b.dataset.lk));
   const sb = el('lk-sluit'); if(sb) sb.onclick = stop;
   document.addEventListener('keydown', (e) => { if(!lk.hidden && e.key === 'Escape') stop(); });
-  lk.querySelectorAll('.lk-knop').forEach(b => b.onclick = () => { zetScope(b.dataset.scope); haal(); });
+  lk.querySelectorAll('.lk-knop').forEach(b => b.onclick = () => { unlockAudio(); zetScope(b.dataset.scope); tick(); });
 })();
