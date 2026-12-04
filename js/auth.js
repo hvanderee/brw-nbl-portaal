@@ -1167,20 +1167,26 @@ function renderWedstrijden(){
   const topSpelers = Object.entries(spelers)
     .sort((a,b) => b[1].count - a[1].count || a[0].localeCompare(b[0]))
     .slice(0,3);
-  const domRol = rollen => {
-    let bi=-1, bc=-1;
-    for(const k in rollen){ if(rollen[k] > bc){ bc = rollen[k]; bi = +k; } }
-    return bi<0 ? null : { label: ROL_LBL[bi] || ('Positie '+bi), aantal: bc };
-  };
+  const maakLijst = arr => arr.map((row,i)=>`<li><span class="tr">${i+1}</span><span class="tn">${esc(row[0])}</span><span class="tv">${row[1]}</span></li>`).join('');
   const tops = $('#wed-tops');
+  const topsVb = $('#wed-tops-vb');
   if(tops){
-    if(!topSpelers.length){ tops.innerHTML = ''; }
+    if(!topSpelers.length){ tops.innerHTML = ''; if(topsVb) topsVb.hidden = true; }
     else {
-      const lijstWed = topSpelers.map((s,i)=>`<li><span class="tr">${i+1}</span><span class="tn">${esc(s[0])}</span><span class="tv">${s[1].count}</span></li>`).join('');
-      const lijstRol = topSpelers.map((s,i)=>{ const d=domRol(s[1].rollen); return `<li><span class="tr">${i+1}</span><span class="tn">${esc(s[0])}</span><span class="tv">${d?`${esc(d.label)} <small>(${d.aantal}×)</small>`:'–'}</span></li>`; }).join('');
-      tops.innerHTML =
-        `<div class="kaart wed-top"><div class="label">Meeste wedstrijden gespeeld</div><ol class="wed-toplijst">${lijstWed}</ol></div>` +
-        `<div class="kaart wed-top"><div class="label">Meest ingevulde rol</div><ol class="wed-toplijst">${lijstRol}</ol></div>`;
+      // Kaart 1: meeste wedstrijden totaal
+      let html = `<div class="kaart wed-top"><div class="label">Meeste wedstrijden gespeeld</div><ol class="wed-toplijst">${maakLijst(topSpelers.map(s=>[s[0], s[1].count]))}</ol></div>`;
+      // Per rol: top 3 collega's die die rol het meest speelden
+      const rolSpelers = {};
+      for(const [naam, s] of Object.entries(spelers)){
+        for(const idx in s.rollen){ (rolSpelers[idx] = rolSpelers[idx] || []).push([naam, s.rollen[idx]]); }
+      }
+      for(let idx=0; idx<ROL_LBL.length; idx++){
+        const arr = (rolSpelers[idx]||[]).sort((a,b)=> b[1]-a[1] || a[0].localeCompare(b[0])).slice(0,3);
+        if(!arr.length) continue;
+        html += `<div class="kaart wed-top"><div class="label">${esc(ROL_LBL[idx])}</div><ol class="wed-toplijst">${maakLijst(arr)}</ol></div>`;
+      }
+      tops.innerHTML = html;
+      if(topsVb) topsVb.hidden = false;
     }
   }
 
