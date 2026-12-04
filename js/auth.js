@@ -1074,7 +1074,7 @@ function renderOverzichtNieuws(){
 /* ============ Agenda ============ */
 const AG_MND = ['','januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 function agDatumLabel(it){
-  if(it.voorlopig) return it.kandidaat || 'Datum volgt';
+  if(it.voorlopig) return 'Nog te plannen';
   const d = new Date(it.start_op);
   const dag = `${d.getDate()} ${AG_MND[d.getMonth()+1]} ${d.getFullYear()}`;
   if(it.hele_dag) return dag;
@@ -1091,13 +1091,13 @@ function renderAgenda(){
     .sort((a,b) => (a.voorlopig?1:0)-(b.voorlopig?1:0) || new Date(a.start_op) - new Date(b.start_op));
   if(!komend.length){ box.innerHTML = '<div class="kaart" style="color:var(--slate)">Geen agendapunten.</div>'; return; }
   box.innerHTML = '<div class="agenda-lijst">' + komend.map(it => {
-    const knop = it.voorlopig
-      ? '<span class="ag-volgt">datum volgt</span>'
-      : `<button class="knop-rand ag-ics" data-agics="${it.id}">📅 In agenda zetten</button>`;
+    const knop = it.voorlopig ? '' : `<button class="knop-rand ag-ics" data-agics="${it.id}">📅 In agenda zetten</button>`;
     const beheer = magNieuws ? `<span class="ag-beheer"><button class="icoon" data-agedit="${it.id}" title="Bewerken">✎</button><button class="icoon" data-agdel="${it.id}" title="Verwijderen">🗑</button></span>` : '';
+    const kand = (it.voorlopig && it.kandidaat) ? `<div class="ag-kand">Mogelijk: ${esc(it.kandidaat)}</div>` : '';
     return `<div class="ag-rij${it.voorlopig?' voorlopig':''}">
       <div class="ag-datum">${esc(agDatumLabel(it))}</div>
       <div class="ag-mid"><div class="ag-titel">${esc(it.titel)}${beheer}</div>
+        ${kand}
         ${it.locatie?`<div class="ag-loc">📍 ${esc(it.locatie)}</div>`:''}
         ${it.omschrijving?`<div class="ag-oms">${esc(it.omschrijving)}</div>`:''}</div>
       <div class="ag-actie">${knop}</div>
