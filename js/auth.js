@@ -15,6 +15,7 @@ const kaart = id => { ['#c-login','#c-reset','#c-nieuw'].forEach(x => $(x).hidde
 function melding(el, tekst, type){ const m = $(el); m.textContent = tekst; m.className = 'melding' + (type ? ' '+type : ''); }
 
 let rolHuidig = 'lid';
+let magWedstrijd = false;   // wedstrijden/ploeg beheren: beheerder óf kwalificatie wedstrijdbeheer
 let leden = [];
 let verjaardagen = [];
 let wedstrijden = [];
@@ -192,6 +193,12 @@ async function naarApp(){
   $('#wie-naam').textContent = naam;
   $('#wie-rol').textContent = rol === 'beheerder' ? 'Beheerder' : 'Lid';
   $('#beheer-knop').hidden = (rol !== 'beheerder');
+  // Wedstrijd-beheerrecht: beheerder óf de kwalificatie 'wedstrijdbeheer' op het eigen lid.
+  magWedstrijd = (rol === 'beheerder');
+  try{
+    const { data: eigenLid } = await supabase.from('leden').select('wedstrijdbeheer').ilike('email', user.email).maybeSingle();
+    if(eigenLid && eigenLid.wedstrijdbeheer) magWedstrijd = true;
+  }catch(e){}
   toon('#app');
   // Kom terug op het laatst gebruikte tabblad (bijv. na het wisselen van app op de telefoon).
   let startTab = 'overzicht';
@@ -870,7 +877,7 @@ const doelLabel = k => k === 'iedereen' ? 'Iedereen' : (KWALLABEL[k] || k);
 // geen doelgroep om een bericht op te richten).
 (function bouwDoelChips(){
   const box = $('#med-doel'); if(!box) return;
-  const opties = [['iedereen','Iedereen'], ...KWALS.filter(([k]) => k !== 'nieuwsbeheer')];
+  const opties = [['iedereen','Iedereen'], ...KWALS.filter(([k]) => k !== 'nieuwsbeheer' && k !== 'wedstrijdbeheer')];
   box.innerHTML = opties.map(([k,lab]) =>
     `<span class="doel-chip${k==='iedereen'?' ied':''}" data-k="${k}">${esc(lab)}</span>`).join('');
   box.querySelectorAll('.doel-chip').forEach(ch => ch.onclick = () => {
@@ -891,7 +898,7 @@ async function laadNieuws(email){
     if(email){
       const { data: lid } = await supabase.from('leden').select('*').ilike('email', email).maybeSingle();
       // Doelgroep-kwalificaties van mezelf (zonder 'nieuwsbeheer', dat is een recht geen doelgroep).
-      mijnKwals = lid ? KWALS.map(([k]) => k).filter(k => k !== 'nieuwsbeheer' && lid[k]) : [];
+      mijnKwals = lid ? KWALS.map(([k]) => k).filter(k => k !== 'nieuwsbeheer' && k !== 'wedstrijdbeheer' && lid[k]) : [];
       // Nieuws-recht: beheerder, óf de kwalificatie 'nieuwsbeheer' op het eigen lid.
       magNieuws = (rolHuidig === 'beheerder') || !!(lid && lid.nieuwsbeheer);
     }
@@ -1132,7 +1139,7 @@ function renderWedstrijden(){
   const data = wedstrijden;
   const sel = $('#wed-jaar'); const body = $('#wed-body');
   if(!body) return;
-  const magBeheer = (rolHuidig === 'beheerder');
+  const magBeheer = (rolHuidig === 'beheerder') || magWedstrijd;
   const tv = $('#wed-toevoegen');
   if(tv){ tv.hidden = !magBeheer; if(!tv._wired){ tv.onclick = () => openWedForm(null); tv._wired = true; } }
 

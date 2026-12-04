@@ -15,5 +15,6 @@ window.NBL_CONFIG = {
     ['oefenleider',   'Oefenleider'],
     ['wedstrijdploeg','Wedstrijdploeg'],
     ['nieuwsbeheer',  'Nieuwsbeheer'],
+    ['wedstrijdbeheer','Wedstrijdbeheer'],
   ],
 };
