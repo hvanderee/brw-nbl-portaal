@@ -215,13 +215,15 @@ Deno.serve(async (req) => {
     const DASH_KEY = (cfg as { dashpatch_key?: string } | null)?.dashpatch_key ?? "";
     if (!DASH_KEY) return json({ ok: false, error: "geen dashpatch_key" }, 500);
 
-    const { data: caps } = await admin.from("p2000_capcodes").select("capcode,maakt_uitruk,actief").eq("actief", true);
-    const capList = (caps ?? []) as Array<{ capcode: string; maakt_uitruk: boolean }>;
+    const { data: caps } = await admin.from("p2000_capcodes").select("capcode,maakt_uitruk,maakt_concept,actief").eq("actief", true);
+    const capList = (caps ?? []) as Array<{ capcode: string; maakt_uitruk: boolean; maakt_concept: boolean }>;
     if (!capList.length) return json({ ok: true, capcodes: 0, nieuw: 0, gepusht: 0 });
-    const triggerCaps = new Set(capList.filter((c) => c.maakt_uitruk).map((c) => String(c.capcode)));
+    const triggerCaps = new Set(capList.filter((c) => c.maakt_uitruk).map((c) => String(c.capcode)));   // push naar iedereen
+    const conceptCaps = new Set(capList.filter((c) => c.maakt_concept).map((c) => String(c.capcode))); // concept-uitruk aanmaken
 
     let nieuw = 0, gepusht = 0;
     const pushUitruk = new Map<string, { bericht: string; plaats: string | null }>();
+    const conceptMap = new Map<string, { bericht: string; plaats: string | null; prio: number | null; ontv: string | null; pid: number }>();
 
     for (const c of capList) {
       const cap = String(c.capcode);
@@ -253,17 +255,18 @@ Deno.serve(async (req) => {
         if (insErr) continue; // bestaat al (unique dashpatch_id) of fout -> overslaan
         nieuw++;
 
-        // Verse, echte brandweeruitruk op een trigger-capcode -> 1 push per incident
+        // Verse, echte brandweeruitruk. Push: alleen capcodes met maakt_uitruk (korpsalarm).
+        // Concept: capcodes met maakt_concept (korpsalarm én VEB). Beide ontdubbeld per incident.
         const vers = !!ontv && (Date.now() - new Date(ontv).getTime() < 20 * 60 * 1000);
-        const uitruk = triggerCaps.has(cap) && !isTest && vers && (dienst === "brandweer" || (prio != null && prio <= 2));
-        if (uitruk) {
+        const echt = !isTest && vers && (dienst === "brandweer" || (prio != null && prio <= 2));
+        if (echt) {
           const key = incId != null ? "i" + incId : "m" + dpId;
-          if (!pushUitruk.has(key)) pushUitruk.set(key, { bericht, plaats, prio, ontv, pid: incId ?? dpId });
+          if (triggerCaps.has(cap) && !pushUitruk.has(key)) pushUitruk.set(key, { bericht, plaats });
+          if (conceptCaps.has(cap) && !conceptMap.has(key)) conceptMap.set(key, { bericht, plaats, prio, ontv, pid: incId ?? dpId });
         }
       }
     }
 
-    let concepten = 0;
     for (const [, info] of pushUitruk) {
       try {
         const r = await stuurPush(admin, ["iedereen"], {
@@ -273,9 +276,12 @@ Deno.serve(async (req) => {
         });
         gepusht += r.verstuurd;
       } catch { /* best-effort */ }
-      // Concept-uitruk klaarzetten (ontdubbeld op p2000_incident_id via de unieke index).
-      // Telt NIET mee in de statistieken (de aggregatie slaat concept=true over) en wordt vanzelf
-      // overbodig zodra VP het echte incident levert (bestaande 2-uurs-ontdubbeling in de aggregatie).
+    }
+    // Concept-uitrukken klaarzetten (korpsalarm + VEB), ontdubbeld op p2000_incident_id via de
+    // unieke index. Tellen NIET mee in de statistieken (de aggregatie slaat concept=true over) en
+    // worden vanzelf overbodig zodra VP het echte incident levert (bestaande 2-uurs-ontdubbeling).
+    let concepten = 0;
+    for (const [, info] of conceptMap) {
       try {
         const { error: ce } = await admin.from("uitruk_incidenten").upsert({
           begin_op: info.ontv, tijd_bekend: true,
