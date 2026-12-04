@@ -529,7 +529,14 @@ function renderMijn(rows, corr){
     return;
   }
   if(bron) bron.textContent = rows.length+" uitrukken in "+jaar+" · "+uitgerukt.length+" uitgerukt";
+  // Incidenten die met meerdere voertuigen uitrukten: markeer per regel het voertuig (TS/VEB),
+  // zodat de twee aparte uitrukken van hetzelfde incident niet als dubbeling ogen.
+  const perGid = new Map(); rows.forEach(r=>{ const g=r.incident&&r.incident.gebeurtenis_id; if(g!=null) perGid.set(g,(perGid.get(g)||0)+1); });
+  const voertuig = r=>{ const i=r.incident, arr=i&&Array.isArray(i.eenheden)?i.eenheden:null; if(!arr||r.eenheid_id==null) return "";
+    const u=arr.find(e=>String(e.id)===String(r.eenheid_id)); const nm=u&&String(u.eenheid_naam||""); if(!nm) return "";
+    if(/5231$/.test(nm)) return "TS"; if(/5221$/.test(nm)) return "VEB"; return ""; };
   body.innerHTML = rows.map(r=>{ const i=r.incident, dt=new Date(i.begin_op), isUit = r.opkomst===3, hm = !!r._handmatig;
+    const g=i&&i.gebeurtenis_id; const vt=(g!=null&&perGid.get(g)>1)?voertuig(r):"";
     const mld = (i.object_functie && i.object_functie!=="Onbekend") ? i.object_functie : (i.classificatie || "Melding");
     const loc = `${esc(i.street_full||"–")}${i.city_name?`<span class="pct">${esc(i.city_name)}</span>`:""}`;
     const tijd = (hm && r._geentijd) ? "" : `<span class="pct">${dt.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})}</span>`;
@@ -537,7 +544,7 @@ function renderMijn(rows, corr){
     return `<tr class="${isUit?"":"nietmee"}${hm?" hmrow":""}"${hm?' title="Handmatig aangevuld uit de opkomstdatabase (zie toelichting onderaan)"':""}>
       <td>${nlDatKort(i.begin_op)}${tijd}</td>
       <td>${prio}</td>
-      <td>${esc(kortMelding(mld))}</td>
+      <td>${esc(kortMelding(mld))}${vt?` <span class="kw">${vt}</span>`:""}</td>
       <td>${loc}</td>
       <td>${isUit ? esc(kortRol(r.rol)) : '<span class="dim">–</span>'}</td>
       <td class="r"><span class="opk opk${r.opkomst}">${OPKOMST_LABEL[r.opkomst]||("code "+r.opkomst)}</span></td>

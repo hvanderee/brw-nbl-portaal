@@ -107,14 +107,17 @@ async function laadMijnUitrukken(){
       const u = eenh.find(e => String(e.id) === String(r.eenheid_id));
       return !u || isNblEenheid(u.eenheid_naam);                    // alleen een herkende buurpost valt af
     });
-    // Eén regel per incident (NBL TS + VEB samen → één regel), hoogste status wint binnen NBL.
+    // Per voertuig tellen: TS en VEB van hetzelfde incident zijn twéé uitrukken — ze worden op twee
+    // eigen tijden gealarmeerd. Alleen een exacte herhaling (zelfde incident én zelfde eenheid) valt
+    // samen, met de hoogste status. (Consistent met hoe het korps telt.)
     const RANG = { 3:3, 4:2, 1:1 };
     const perInc = new Map(); const losse = [];
     for(const r of nblRijen){
       const g = r.incident && r.incident.gebeurtenis_id;
-      if(g == null){ losse.push(r); continue; }
-      const b = perInc.get(g);
-      if(!b || (RANG[r.opkomst]||0) > (RANG[b.opkomst]||0)) perInc.set(g, r);
+      if(g == null || r.eenheid_id == null){ losse.push(r); continue; }
+      const key = g + '|' + r.eenheid_id;
+      const b = perInc.get(key);
+      if(!b || (RANG[r.opkomst]||0) > (RANG[b.opkomst]||0)) perInc.set(key, r);
     }
     window.NBLDash.renderMijn([...perInc.values(), ...losse], corr);
   }catch(e){ window.NBLDash.renderMijn([]); }
