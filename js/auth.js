@@ -1174,18 +1174,16 @@ function renderWedstrijden(){
     if(!topSpelers.length){ tops.innerHTML = ''; if(topsVb) topsVb.hidden = true; }
     else {
       // Kaart 1: meeste wedstrijden totaal
-      let html = `<div class="kaart wed-top"><div class="label">Meeste wedstrijden gespeeld</div><ol class="wed-toplijst">${maakLijst(topSpelers.map(s=>[s[0], s[1].count]))}</ol></div>`;
-      // Per rol: top 3 collega's die die rol het meest speelden
-      const rolSpelers = {};
+      const kaart1 = `<div class="kaart wed-top"><div class="label">Meeste wedstrijden gespeeld</div><ol class="wed-toplijst">${maakLijst(topSpelers.map(s=>[s[0], s[1].count]))}</ol></div>`;
+      // Kaart 2: top 3 persoon+rol-combinaties (vaakst dezelfde rol gespeeld)
+      const combos = [];
       for(const [naam, s] of Object.entries(spelers)){
-        for(const idx in s.rollen){ (rolSpelers[idx] = rolSpelers[idx] || []).push([naam, s.rollen[idx]]); }
+        for(const idx in s.rollen){ combos.push([naam, +idx, s.rollen[idx]]); }
       }
-      for(let idx=0; idx<ROL_LBL.length; idx++){
-        const arr = (rolSpelers[idx]||[]).sort((a,b)=> b[1]-a[1] || a[0].localeCompare(b[0])).slice(0,3);
-        if(!arr.length) continue;
-        html += `<div class="kaart wed-top"><div class="label">${esc(ROL_LBL[idx])}</div><ol class="wed-toplijst">${maakLijst(arr)}</ol></div>`;
-      }
-      tops.innerHTML = html;
+      combos.sort((a,b)=> b[2]-a[2] || a[0].localeCompare(b[0]));
+      const lijstCombo = combos.slice(0,3).map((c,i)=>`<li><span class="tr">${i+1}</span><span class="tn">${esc(c[0])}</span><span class="tv">${esc(ROL_LBL[c[1]]||('Positie '+c[1]))} <small>(${c[2]}×)</small></span></li>`).join('');
+      const kaart2 = `<div class="kaart wed-top"><div class="label">Vaakst in dezelfde rol</div><ol class="wed-toplijst">${lijstCombo}</ol></div>`;
+      tops.innerHTML = kaart1 + kaart2;
       if(topsVb) topsVb.hidden = false;
     }
   }
