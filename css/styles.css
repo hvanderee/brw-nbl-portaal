@@ -603,6 +603,9 @@ td .em{color:var(--slate);font-size:13px}
   .ag-kand,.ag-loc,.ag-oms{font-size:12px;margin-top:2px}
   .ag-actie{flex-basis:auto;margin-top:6px}
   .ag-ics{width:auto;height:30px;padding:0 10px;font-size:12px}
+  .ag-rij.voorlopig{padding:8px 12px}
+  .ag-rij.voorlopig .ag-datum{font-size:11px;letter-spacing:.03em;text-transform:uppercase}
+  .ag-rij.voorlopig .ag-kand{font-size:11.5px;margin-top:1px}
 }
 .verj-rij.jarig .verj-naam{color:#8a6d1e}
 .verj-rij.jarig .verj-dat{color:#B8860B;font-weight:700}
@@ -630,15 +633,13 @@ td .em{color:var(--slate);font-size:13px}
 .kaz-dag{margin-bottom:14px}
 .kaz-dagkop{font-size:13px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.03em;margin:0 0 6px 2px}
 .kaz-rij{display:flex;align-items:flex-start;gap:14px;background:var(--white);border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:6px}
-.kaz-rij.agenda,.kaz-rij.vast{background:#F4F5FB;border-color:#D4D7EC}
 .kaz-tijd{flex:0 0 108px;font-weight:700;font-size:14px;color:var(--ink)}
-.kaz-rij.agenda .kaz-tijd,.kaz-rij.vast .kaz-tijd{color:var(--blue)}
 .kaz-wat{flex:1 1 auto;min-width:0}
 .kaz-doel{font-weight:600;font-size:15px;color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .kaz-door{font-size:13px;color:var(--slate);margin-top:2px;overflow-wrap:anywhere}
 .kaz-act{flex:0 0 auto}
-.kaz-tag{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px}
-.kaz-tag.ag{background:#E4E7F6;color:var(--blue)}
+.kaz-tag{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--surface);color:var(--slate);border:1px solid var(--line)}
+.kaz-tag.ag{background:#E4E7F6;color:var(--blue);border-color:#D4D7EC}
 .reg-kop{font-weight:700;font-size:14.5px;color:var(--ink);margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
 .reg-kop:first-of-type{border-top:0;padding-top:0}
 .reg-lijst{margin:4px 0 8px;padding-left:20px;font-size:14px;color:var(--slate);line-height:1.55}

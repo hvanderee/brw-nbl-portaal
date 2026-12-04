@@ -1273,7 +1273,7 @@ function bezetOpDag(key){
     uit.push({ bron:'agenda', id:'a'+it.id, hele_dag:!!it.hele_dag,
       start: it.hele_dag?'':d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}),
       eind: eind?eind.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):'',
-      titel:it.titel, door:'Oefenavond', door_id:null, opmerking:it.locatie||'' });
+      titel:it.titel, door:'Uit de agenda', door_id:null, opmerking:it.locatie||'' });
   }
   // Vaste wekelijkse oefenavond: elke donderdag 19:30–23:00. Niet tonen als er die avond al een
   // agenda-item overlapt (dan is dát de oefenavond van die week).
@@ -1306,21 +1306,24 @@ function renderKazerne(){
   for(let dag=1; dag<=dagenInMnd; dag++){
     const key = kazKey(new Date(jaar,mnd,dag));
     const items = bezetOpDag(key);
-    const heeftRes = items.some(x=>x.bron==='res');
-    const heeftAg = items.some(x=>x.bron==='agenda'||x.bron==='vast');
+    // Reservering = eigen reservering óf agenda-item (rood). Oefenavond = vaste donderdag (blauw).
+    const heeftRes = items.some(x=>x.bron==='res'||x.bron==='agenda');
+    const heeftOef = items.some(x=>x.bron==='vast');
     const cls = ['kaz-cel'];
     if(key===vandaag) cls.push('vandaag');
     if(items.length) cls.push('bezet');
-    const stip = items.length ? `<span class="kaz-stip">${heeftRes?'<i class="pt res"></i>':''}${heeftAg?'<i class="pt ag"></i>':''}</span>` : '';
+    const stip = items.length ? `<span class="kaz-stip">${heeftRes?'<i class="pt res"></i>':''}${heeftOef?'<i class="pt ag"></i>':''}</span>` : '';
     cells += `<button type="button" class="${cls.join(' ')}" data-kazdag="${key}"><span class="kaz-nr">${dag}</span>${stip}</button>`;
   }
   kal.innerHTML = cells;
   kal.querySelectorAll('[data-kazdag]').forEach(b=> b.onclick = ()=> openResForm(null, b.dataset.kazdag));
-  // Lijst: enkel de échte reserveringen vanaf vandaag (oefenavonden staan al in de kalender).
+  // Lijst: reserveringen én agenda-items (beide reserveringen) vanaf vandaag.
+  // De vaste oefenavond (donderdag) staat alleen in de kalender, niet in de lijst.
   const komend = [];
   const grens = vandaag;
-  const keys = [...new Set(reserveringen.map(r=>r.datum))].filter(k=>k>=grens).sort();
-  keys.forEach(k=>{ const items=bezetOpDag(k).filter(x=>x.bron==='res'); if(items.length) komend.push([k,items]); });
+  const agKeys = agenda.filter(a=>!a.voorlopig&&a.start_op).map(a=>kazKey(new Date(a.start_op)));
+  const keys = [...new Set([...reserveringen.map(r=>r.datum), ...agKeys])].filter(k=>k>=grens).sort();
+  keys.forEach(k=>{ const items=bezetOpDag(k).filter(x=>x.bron==='res'||x.bron==='agenda'); if(items.length) komend.push([k,items]); });
   if(!komend.length){ lijst.innerHTML = '<div class="kaart" style="color:var(--slate)">Nog geen reserveringen. Tik op een dag of op “+ Reserveren”.</div>'; return; }
   lijst.innerHTML = komend.slice(0,40).map(([k,items])=>{
     const d = new Date(k+'T00:00:00');
@@ -1329,11 +1332,14 @@ function renderKazerne(){
       const tijd = x.hele_dag ? 'Hele dag' : (x.eind?`${x.start}–${x.eind}`:x.start);
       const mag = x.bron==='res' && (String(x.door_id)===String(mijnUserId) || rolHuidig==='beheerder');
       const del = mag ? `<button class="icoon" data-resdel="${x.id}" title="Verwijderen">🗑</button>` : '';
-      const tag = (x.bron==='agenda'||x.bron==='vast') ? '<span class="kaz-tag ag">oefenavond</span>' : '';
-      return `<div class="kaz-rij ${x.bron}">
+      const tag = x.bron==='agenda' ? '<span class="kaz-tag">agenda</span>' : '';
+      const door = x.bron==='res'
+        ? 'Gereserveerd door '+esc(x.door||'lid') + (x.opmerking?' · '+esc(x.opmerking):'')
+        : 'Uit de agenda' + (x.opmerking?' · '+esc(x.opmerking):'');
+      return `<div class="kaz-rij">
         <div class="kaz-tijd">${esc(tijd)}</div>
         <div class="kaz-wat"><div class="kaz-doel">${esc(x.titel)} ${tag}</div>
-          <div class="kaz-door">${x.bron==='res'?'Gereserveerd door '+esc(x.door||'lid'):esc(x.opmerking||'Agenda')}${x.opmerking&&x.bron==='res'?' · '+esc(x.opmerking):''}</div></div>
+          <div class="kaz-door">${door}</div></div>
         <div class="kaz-act">${del}</div>
       </div>`;
     }).join('');
