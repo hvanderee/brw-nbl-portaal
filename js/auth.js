@@ -1331,7 +1331,7 @@ function renderKazerne(){
     const rijen = items.map(x=>{
       const tijd = x.hele_dag ? 'Hele dag' : (x.eind?`${x.start}–${x.eind}`:x.start);
       const mag = x.bron==='res' && (String(x.door_id)===String(mijnUserId) || rolHuidig==='beheerder');
-      const del = mag ? `<button class="icoon" data-resdel="${x.id}" title="Verwijderen">🗑</button>` : '';
+      const del = mag ? `<button class="icoon" data-resedit="${x.id}" title="Bewerken">✎</button><button class="icoon" data-resdel="${x.id}" title="Verwijderen">🗑</button>` : '';
       const tag = x.bron==='agenda' ? '<span class="kaz-tag">agenda</span>' : '';
       const door = x.bron==='res'
         ? 'Gereserveerd door '+esc(x.door||'lid') + (x.opmerking?' · '+esc(x.opmerking):'')
@@ -1345,6 +1345,7 @@ function renderKazerne(){
     }).join('');
     return `<div class="kaz-dag"><div class="kaz-dagkop">${kop}</div>${rijen}</div>`;
   }).join('');
+  lijst.querySelectorAll('[data-resedit]').forEach(b=> b.onclick = ()=> openResForm(Number(b.dataset.resedit), null));
   lijst.querySelectorAll('[data-resdel]').forEach(b=> b.onclick = ()=> verwijderReservering(Number(b.dataset.resdel)));
 }
 function openResForm(id, dateKey){
