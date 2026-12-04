@@ -1150,14 +1150,20 @@ function renderWedstrijden(){
   const finales   = data.filter(w => String(w.soort||'').trim().toLowerCase()==='landelijk').length;
   const landelijk = data.filter(w => String(w.soort||'').trim().toLowerCase()==='landelijk' && String(w.uitslag)==='1').length;
   const kpi = $('#wed-kpis');
-  if(kpi) kpi.innerHTML = [
-    ['Wedstrijden', data.length, 'in het archief'],
-    ['1e plaatsen', eersten, 'gewonnen'],
-    ['2e plaatsen', tweede, 'zilver'],
-    ['3e plaatsen', derde, 'brons'],
-    ['Landelijke finale', finales, 'keer gespeeld'],
-    ['Landskampioen', landelijk, 'landelijke titels'],
-  ].map(k=>`<div class="kaart kpi"><div class="label">${k[0]}</div><div class="waarde">${k[1]}</div><div class="sub">${esc(String(k[2]))}</div></div>`).join('');
+  if(kpi){
+    kpi.innerHTML = [
+      ['Wedstrijden', data.length, 'in het archief'],
+      ['1e plaatsen', eersten, 'gewonnen'],
+      ['2e plaatsen', tweede, 'zilver'],
+      ['3e plaatsen', derde, 'brons'],
+      ['Landelijke finale', finales, 'keer gespeeld', 'finales'],
+      ['Landskampioen', landelijk, 'landelijke titels', 'titels'],
+    ].map(k=>`<div class="kaart kpi${k[3]?' kpi-klik':''}"${k[3]?` data-info="${k[3]}" role="button" tabindex="0"`:''}><div class="label">${esc(k[0])}</div><div class="waarde">${k[1]}</div><div class="sub">${esc(String(k[2]))}${k[3]?' <span class="kpi-meer">details ›</span>':''}</div></div>`).join('');
+    kpi.querySelectorAll('[data-info]').forEach(el => {
+      el.onclick = () => openWedInfo(el.dataset.info);
+      el.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openWedInfo(el.dataset.info); } };
+    });
+  }
   const bron = $('#wed-bron'); if(bron) bron.textContent = jaren.length ? `archief ${jaren[jaren.length-1]}–${jaren[0]}` : '';
 
   // --- Top 3 spelers + meest ingevulde rol ---
@@ -1230,8 +1236,9 @@ function renderWedstrijden(){
     const pl = Array.isArray(w.ploeg) ? w.ploeg.filter(Boolean) : [];
     const ploeg = pl.length ? `<div class="wed-ploeg">${pl.map(naam=>`<span class="wed-naam">${esc(naam)}</span>`).join('')}</div>` : '–';
     const acties = magBeheer ? `<button class="knop-rand" data-wedit="${w.id}">Bewerken</button>` : '';
-    return `<tr>
-      <td style="white-space:nowrap">${esc(dt)}</td>
+    const kampioen = String(w.soort||'').trim().toLowerCase()==='landelijk' && String(w.uitslag)==='1';
+    return `<tr class="${kampioen?'wed-kampioen':''}" title="${kampioen?'Landskampioen':''}">
+      <td style="white-space:nowrap">${kampioen?'🏆 ':''}${esc(dt)}</td>
       <td>${esc(w.plaats||'')}</td>
       <td>${esc(w.klasse||'')}</td>
       <td>${esc(w.soort||'')}</td>
@@ -1274,6 +1281,34 @@ function openWedForm(id){
 function sluitWedForm(){ $('#overlay-wed').hidden = true; }
 bind('#wm-annuleer','click', sluitWedForm);
 bind('#overlay-wed','click', e => { if(e.target === $('#overlay-wed')) sluitWedForm(); });
+
+/* --- KPI-info: landelijke finales / titels --- */
+function openWedInfo(key){
+  const finales = wedstrijden.filter(w => String(w.soort||'').trim().toLowerCase()==='landelijk');
+  const titels = finales.filter(w => String(w.uitslag)==='1');
+  const isTitel = key === 'titels';
+  const lijst = (isTitel ? titels : finales).slice().sort((a,b)=> (b.datum||'').localeCompare(a.datum||''));
+  $('#wi-titel').textContent = isTitel ? 'Landskampioen' : 'Landelijke finale';
+  $('#wi-sub').textContent = isTitel
+    ? `${titels.length}× landelijke titel gewonnen — de keren dat we de landelijke finale als eerste afsloten.`
+    : `${finales.length}× gespeeld, waarvan ${titels.length}× gewonnen. Alle deelnames aan de landelijke finale:`;
+  const body = $('#wi-body');
+  if(body){
+    body.innerHTML = lijst.length ? lijst.map(w => {
+      const jaar = (w.datum||'').slice(0,4);
+      const n = wedEindNum(w.uitslag); const med = wedMedaille(n);
+      const uit = (w.uitslag==null || w.uitslag==='') ? '–' : (n!==null ? `${med?med+' ':''}${n}e` : esc(String(w.uitslag)));
+      const kamp = String(w.uitslag)==='1';
+      const pl = Array.isArray(w.ploeg) ? w.ploeg.filter(Boolean) : [];
+      const ploeg = pl.length ? `<div class="wi-ploeg">${pl.map(nm=>`<span class="wed-naam">${esc(nm)}</span>`).join('')}</div>` : '';
+      return `<div class="wi-rij${kamp?' wed-kampioen':''}"><div class="wi-kop"><span class="wi-jaar">${esc(jaar)}</span><span class="wi-plaats">${kamp?'🏆 ':''}${esc(w.plaats||'')}</span><span class="wi-uit">${uit}</span></div>${ploeg}</div>`;
+    }).join('') : '<p class="sub">Nog geen wedstrijden.</p>';
+  }
+  $('#overlay-wedinfo').hidden = false;
+}
+function sluitWedInfo(){ $('#overlay-wedinfo').hidden = true; }
+bind('#wi-sluit','click', sluitWedInfo);
+bind('#overlay-wedinfo','click', e => { if(e.target === $('#overlay-wedinfo')) sluitWedInfo(); });
 
 bind('#f-wed','submit', async e => {
   e.preventDefault();

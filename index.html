@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261204b">
+<link rel="stylesheet" href="css/styles.css?v=20261204c">
 </head>
 <body>
 
@@ -1010,13 +1010,25 @@
   </div>
 </div>
 
+<!-- Modal: KPI-info landelijke finales / titels -->
+<div class="overlay" id="overlay-wedinfo" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="wi-titel">
+    <h3 id="wi-titel"></h3>
+    <p class="sub" id="wi-sub"></p>
+    <div id="wi-body" class="wedinfo-lijst"></div>
+    <div class="modal-actie">
+      <button type="button" class="knop annuleer" id="wi-sluit">Sluiten</button>
+    </div>
+  </div>
+</div>
+
 <div class="tip" id="tip" hidden></div>
 
-<script src="data.js?v=20261204b"></script>
-<script src="bezetting.js?v=20261204b"></script>
-<script src="beschikbaarheid.js?v=20261204b"></script>
-<script src="js/config.js?v=20261204b"></script>
-<script src="js/dashboard.js?v=20261204b"></script>
-<script type="module" src="js/auth.js?v=20261204b"></script>
+<script src="data.js?v=20261204c"></script>
+<script src="bezetting.js?v=20261204c"></script>
+<script src="beschikbaarheid.js?v=20261204c"></script>
+<script src="js/config.js?v=20261204c"></script>
+<script src="js/dashboard.js?v=20261204c"></script>
+<script type="module" src="js/auth.js?v=20261204c"></script>
 </body>
 </html>
