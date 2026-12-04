@@ -499,34 +499,39 @@ td .em{color:var(--slate);font-size:13px}
 .wi-plaats{font-weight:600;color:var(--ink)}
 .wi-uit{margin-left:auto;color:var(--slate);white-space:nowrap}
 .wi-ploeg{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
-/* Lichtkrant-launcher op de loginpagina */
-.lk-launch{margin-top:20px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
-.lk-launch .uitleg{font-size:12px;color:var(--slate);max-width:320px}
-/* Lichtkrant: volledig scherm, dot-matrix LED-stijl */
-#lichtkrant{position:fixed;inset:0;z-index:9999;background:#05070a;color:#36d6ff;
+/* Lichtkrant-knoppen op de loginpagina (onder de social links) */
+.lk-start{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.lk-start-titel{font-size:13px;font-weight:700;color:var(--slate);letter-spacing:.02em}
+.lk-start-knoppen{display:flex;flex-direction:column;gap:8px}
+.lk-start-knoppen .knop-rand{text-align:left}
+/* Lichtkrant: volledig scherm, dot-matrix LED-stijl (rood/wit) */
+#lichtkrant{position:fixed;inset:0;z-index:9999;background:#060606;color:#fff;
   display:flex;flex-direction:column;padding:3vmin 4vmin;overflow:hidden;
   font-family:"Courier New",ui-monospace,monospace;
-  background-image:radial-gradient(rgba(255,255,255,.04) 1px, transparent 1.4px);background-size:6px 6px}
+  background-image:radial-gradient(rgba(255,255,255,.045) 1px, transparent 1.4px);background-size:6px 6px}
 #lichtkrant[hidden]{display:none}
-.lk-top{display:flex;align-items:center;gap:3vmin;border-bottom:2px solid #1b6fb0;padding:0 7vmin 1.6vmin 0}
-.lk-klok{font-size:5vmin;font-weight:700;letter-spacing:.1em;text-shadow:0 0 10px rgba(54,214,255,.5)}
-.lk-merk{margin-left:auto;font-size:5vmin;font-weight:700;color:#f5b027;letter-spacing:.18em;text-shadow:0 0 12px rgba(245,176,39,.45)}
-.lk-status{width:2.4vmin;height:2.4vmin;min-width:14px;min-height:14px;border-radius:50%;background:#2ecc71;box-shadow:0 0 12px #2ecc71;flex:0 0 auto}
+.lk-top{display:flex;align-items:center;gap:3vmin;border-bottom:2px solid #7a1f17;padding:0 8vmin 1.6vmin 0}
+.lk-klok{display:flex;flex-direction:column;line-height:1.05;color:#e9eef2;font-weight:700;letter-spacing:.07em}
+.lk-datum{font-size:3.2vmin}
+.lk-tijd{font-size:4.6vmin}
+.lk-merk{margin-left:auto;text-align:right;font-size:4vmin;font-weight:700;line-height:1.05;color:#ff3d2e;letter-spacing:.08em;text-shadow:0 0 14px rgba(255,61,46,.5)}
+.lk-status{width:2.2vmin;height:2.2vmin;min-width:14px;min-height:14px;border-radius:50%;background:#2ecc71;box-shadow:0 0 12px #2ecc71;flex:0 0 auto}
 .lk-status.off{background:#c0392b;box-shadow:0 0 12px #c0392b}
 .lk-scope{display:flex;gap:1.4vmin;flex-wrap:wrap;justify-content:center;margin:2.2vmin 0}
-.lk-knop{background:#0d1620;border:1.5px solid #1b6fb0;color:#7fb7d6;border-radius:10px;
-  padding:1.2vmin 2.4vmin;font-size:2.2vmin;font-weight:600;cursor:pointer;letter-spacing:.03em;font-family:inherit;transition:all .12s}
-.lk-knop:hover{border-color:#36d6ff;color:#bfe9fb}
-.lk-knop.aan{background:#36d6ff;border-color:#36d6ff;color:#04121c}
+.lk-knop{background:#161616;border:1.5px solid #4a4a4a;color:#bdbdbd;border-radius:10px;
+  padding:1.2vmin 2.4vmin;font-size:2vmin;font-weight:600;cursor:pointer;letter-spacing:.03em;font-family:inherit;transition:all .12s}
+.lk-knop:hover{border-color:#ff3d2e;color:#fff}
+.lk-knop.aan{background:#ff3d2e;border-color:#ff3d2e;color:#fff}
 .lk-scherm{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:2vmin;min-height:0}
-.lk-melding{font-size:7vmin;line-height:1.15;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
-  text-shadow:0 0 18px rgba(54,214,255,.45);word-break:break-word;max-width:94vw}
-.lk-melding.leeg{color:#2a6b86;font-size:5vmin}
-.lk-melding .lk-prio{display:block;font-size:3.2vmin;color:#f5b027;margin-bottom:1.6vmin;letter-spacing:.1em;text-shadow:0 0 12px rgba(245,176,39,.4)}
-.lk-voet{text-align:center;color:#f5b027;font-size:3vmin;letter-spacing:.12em;padding-top:1vmin;min-height:4vmin;text-shadow:0 0 10px rgba(245,176,39,.35)}
+.lk-melding{font-size:7vmin;line-height:1.15;font-weight:700;color:#ff3d2e;text-transform:uppercase;letter-spacing:.05em;
+  text-shadow:0 0 20px rgba(255,61,46,.45);word-break:break-word;max-width:94vw}
+.lk-melding.leeg{color:#8a2b24;font-size:5vmin}
+.lk-melding .lk-prio{display:block;font-size:3.2vmin;color:#fff;margin-bottom:1.6vmin;letter-spacing:.1em;text-shadow:none}
+.lk-voet{display:flex;flex-direction:column;align-items:center;gap:.6vmin;color:#cfd6db;font-size:3vmin;letter-spacing:.12em;padding-top:1vmin;min-height:4vmin}
+.lk-voet .lk-info{font-size:1.8vmin;color:#7a8187;letter-spacing:.05em}
 .lk-sluit{position:fixed;top:2.2vmin;right:2.2vmin;width:5vmin;height:5vmin;min-width:36px;min-height:36px;
-  background:rgba(255,255,255,.06);border:1px solid #1b6fb0;color:#9fd0e8;border-radius:50%;font-size:2.4vmin;cursor:pointer;display:grid;place-items:center;z-index:2}
-.lk-sluit:hover{color:#fff;border-color:#36d6ff}
+  background:rgba(255,255,255,.06);border:1px solid #4a4a4a;color:#cfd6db;border-radius:50%;font-size:2.4vmin;cursor:pointer;display:grid;place-items:center;z-index:2}
+.lk-sluit:hover{color:#fff;border-color:#ff3d2e}
 
 /* --- Verjaardagen-widget op Overzicht --- */
 .verj{display:flex;flex-direction:column;gap:6px}

@@ -1483,7 +1483,14 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
   const lkEsc = (s) => { const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; };
   function tekenKlok(){
     const d = new Date();
-    const k = el('lk-klok'); if(k) k.textContent = `${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    const k = el('lk-klok'); if(!k) return;
+    const da = k.querySelector('.lk-datum'), ti = k.querySelector('.lk-tijd');
+    if(da) da.textContent = `${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}`;
+    if(ti) ti.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+  function zetScope(s){
+    scope = ['nbl','zhz','rr'].includes(s) ? s : 'nbl';
+    lk.querySelectorAll('.lk-knop').forEach(x => x.classList.toggle('aan', x.dataset.scope === scope));
   }
   function tijdKort(iso){ try{ const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }catch(e){ return ''; } }
   async function haal(){
@@ -1504,8 +1511,10 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
       }
     }catch(e){ if(st) st.classList.add('off'); }
   }
-  function start(){
+  function start(initScope){
+    zetScope(initScope || 'nbl');
     lk.hidden = false;
+    const box = el('lk-melding'); if(box){ box.classList.add('leeg'); box.textContent = 'VERBINDEN…'; }
     tekenKlok(); if(!klokTimer) klokTimer = setInterval(tekenKlok, 1000);
     haal(); if(timer) clearInterval(timer); timer = setInterval(haal, 15000);
     try{ if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }catch(e){}
@@ -1515,12 +1524,8 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
     if(timer){ clearInterval(timer); timer = null; }
     try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
   }
-  const ob = el('open-lichtkrant'); if(ob) ob.onclick = start;
+  document.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => start(b.dataset.lk));
   const sb = el('lk-sluit'); if(sb) sb.onclick = stop;
   document.addEventListener('keydown', (e) => { if(!lk.hidden && e.key === 'Escape') stop(); });
-  lk.querySelectorAll('.lk-knop').forEach(b => b.onclick = () => {
-    scope = b.dataset.scope;
-    lk.querySelectorAll('.lk-knop').forEach(x => x.classList.toggle('aan', x === b));
-    haal();
-  });
+  lk.querySelectorAll('.lk-knop').forEach(b => b.onclick = () => { zetScope(b.dataset.scope); haal(); });
 })();
