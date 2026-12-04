@@ -60,7 +60,7 @@ input:focus,.modal select:focus{border-color:var(--ink);background:var(--white);
 .org-voet img{height:26px;width:auto;opacity:.9}
 
 /* ---------- App-shell ---------- */
-header{background:var(--ink);color:var(--white);border-bottom:3px solid var(--red)}
+header{background:var(--ink);color:var(--white);border-bottom:3px solid var(--red);padding-top:env(safe-area-inset-top,0px)}
 .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
 .kop{display:flex;align-items:center;gap:14px;min-height:68px}
 .kop .logo-tegel{width:44px;height:44px;padding:4px}
