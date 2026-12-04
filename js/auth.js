@@ -1250,7 +1250,7 @@ async function verwijderAgenda(id){
 }
 
 /* ============ Kazerne reserveren ============ */
-const KAZ_DAG = ['Ma','Di','Wo','Do','Vr','Za','Zo'];
+const KAZ_DAG = ['Zo','Ma','Di','Wo','Do','Vr','Za'];
 function kazKey(d){ const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
 function kazVandaagKey(){ return kazKey(new Date()); }
 function hhmm(t){ return t ? String(t).slice(0,5) : ''; }
@@ -1299,9 +1299,9 @@ function renderKazerne(){
   const kal = $('#kaz-kal'), lijst = $('#kaz-lijst'); if(!kal||!lijst) return;
   const jaar = kazMaand.getFullYear(), mnd = kazMaand.getMonth();
   $('#kaz-maandnaam').textContent = `${AG_MND[mnd+1].charAt(0).toUpperCase()+AG_MND[mnd+1].slice(1)} ${jaar}`;
-  // Grid opbouwen (week begint maandag).
+  // Grid opbouwen (week begint zondag).
   const eerste = new Date(jaar, mnd, 1);
-  let off = (eerste.getDay()+6)%7; // ma=0
+  let off = eerste.getDay(); // zo=0
   const dagenInMnd = new Date(jaar, mnd+1, 0).getDate();
   const vandaag = kazVandaagKey();
   let cells = KAZ_DAG.map(d=>`<div class="kaz-kop">${d}</div>`).join('');
@@ -1330,7 +1330,7 @@ function renderKazerne(){
   if(!komend.length){ lijst.innerHTML = '<div class="kaart" style="color:var(--slate)">Nog geen reserveringen. Tik op een dag of op “+ Reserveren”.</div>'; return; }
   lijst.innerHTML = komend.slice(0,40).map(([k,items])=>{
     const d = new Date(k+'T00:00:00');
-    const kop = `${KAZ_DAG[(d.getDay()+6)%7]} ${d.getDate()} ${AG_MND[d.getMonth()+1]}`;
+    const kop = `${KAZ_DAG[d.getDay()]} ${d.getDate()} ${AG_MND[d.getMonth()+1]}`;
     const rijen = items.map(x=>{
       const tijd = x.hele_dag ? 'Hele dag' : (x.eind?`${x.start}–${x.eind}`:x.start);
       const mag = x.bron==='res' && (String(x.door_id)===String(mijnUserId) || rolHuidig==='beheerder');

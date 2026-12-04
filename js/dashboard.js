@@ -91,7 +91,9 @@ function teken(){
   const uur = u => `${String(u).padStart(2,"0")}:00–${String(u+1).padStart(2,"0")}:00`;
   const celTip = (d,u,v) => tierMode ? `${DAG[d]} ${uur(u)} · ${TIERNAAM[Math.round(v)]}` : `${DAG[d]} ${uur(u)} · ${v}% volledige TS`;
   let h='<div></div>'; for(let u=0;u<24;u++) h+=`<div class="u">${u}</div>`;
-  HM.forEach((rij,d)=>{ h+=`<div class="d">${DAG[d]}</div>`;
+  // Week begint op zondag: toon de rijen in de volgorde zo, ma … za (data blijft ma=0 … zo=6).
+  const WEEK=[6,0,1,2,3,4,5];
+  WEEK.forEach(d=>{ const rij=HM[d]; if(!rij) return; h+=`<div class="d">${DAG[d]}</div>`;
     rij.forEach((v,u)=>h+=v==null?`<div class="c" style="background:#EDEFF0"></div>`:`<div class="c" style="background:${cel(v)}" data-t="${celTip(d,u,v)}"></div>`); });
   const hm=$("#heatmap"); if(hm){ hm.innerHTML=h;
     hm.addEventListener("mousemove",e=>{const c=e.target.closest(".c"); c?toonTip(e,c.dataset.t):verberg();}); hm.addEventListener("mouseleave",verberg); }
