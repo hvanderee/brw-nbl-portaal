@@ -1089,6 +1089,37 @@ function renderVerjaardagen(){
 function wedEindNum(u){ return /^\d+$/.test(String(u==null?'':u)) ? parseInt(u,10) : null; }
 function wedMedaille(n){ return n===1?'🥇':n===2?'🥈':n===3?'🥉':''; }
 
+/* Sorteerbare kolomkoppen, zelfde werking/opmaak als tabel Beschikbaarheid. */
+let wedSort = { key:'datum', dir:-1 };   // standaard: nieuwste datum eerst
+let wedKoppenWired = false;
+function wedCmp(a, b){
+  const k = wedSort.key, dir = wedSort.dir;
+  if(k === 'datum'){ const av=a.datum||'', bv=b.datum||''; return (av<bv?-1:av>bv?1:0)*dir; }
+  if(k === 'uitslag'){
+    const an=wedEindNum(a.uitslag), bn=wedEindNum(b.uitslag);
+    if(an!==null && bn!==null){ if(an!==bn) return (an-bn)*dir; }
+    else if(an!==null) return -1;            // numerieke uitslag vóór tekst/leeg
+    else if(bn!==null) return 1;
+    else { const c=String(a.uitslag||'').localeCompare(String(b.uitslag||''),'nl'); if(c!==0) return c*dir; }
+    return (a.datum||'') < (b.datum||'') ? 1 : -1;
+  }
+  const c = String(a[k]||'').localeCompare(String(b[k]||''),'nl');
+  if(c!==0) return c*dir;
+  return (a.datum||'') < (b.datum||'') ? 1 : -1;   // secundair: nieuwste eerst
+}
+function wedUpdateKoppen(){
+  const t = $('#wed-tabel'); if(!t) return;
+  t.querySelectorAll('th[data-k]').forEach(th=>{
+    th.classList.remove('kol-sort');
+    const oud = th.querySelector('.pijl'); if(oud) oud.remove();
+    if(th.dataset.k === wedSort.key){
+      th.classList.add('kol-sort');
+      const s = document.createElement('span'); s.className='pijl'; s.textContent = wedSort.dir<0?'▼':'▲';
+      th.insertBefore(s, th.firstChild);
+    }
+  });
+}
+
 async function laadWedstrijden(){
   try{
     const { data } = await supabase.from('wedstrijden').select('*').order('datum',{ascending:false, nullsFirst:false});
@@ -1107,13 +1138,16 @@ function renderWedstrijden(){
 
   const jaren = [...new Set(data.map(w => (w.datum||'').slice(0,4)).filter(Boolean))].sort().reverse();
   const eersten = data.filter(w => String(w.uitslag)==='1').length;
-  const podium  = data.filter(w => { const n=wedEindNum(w.uitslag); return n!==null && n<=3; }).length;
+  const tweede  = data.filter(w => String(w.uitslag)==='2').length;
+  const derde   = data.filter(w => String(w.uitslag)==='3').length;
+  const landelijk = data.filter(w => String(w.soort||'').trim().toLowerCase()==='landelijk' && String(w.uitslag)==='1').length;
   const kpi = $('#wed-kpis');
   if(kpi) kpi.innerHTML = [
     ['Wedstrijden', data.length, 'in het archief'],
     ['1e plaatsen', eersten, 'gewonnen'],
-    ['Podiumplekken', podium, 'top-3'],
-    ['Seizoenen', jaren.length, jaren.length ? `${jaren[jaren.length-1]}–${jaren[0]}` : ''],
+    ['2e plaatsen', tweede, 'zilver'],
+    ['3e plaatsen', derde, 'brons'],
+    ['Landskampioen', landelijk, 'landelijke titels'],
   ].map(k=>`<div class="kaart kpi"><div class="label">${k[0]}</div><div class="waarde">${k[1]}</div><div class="sub">${esc(String(k[2]))}</div></div>`).join('');
   const bron = $('#wed-bron'); if(bron) bron.textContent = jaren.length ? `archief ${jaren[jaren.length-1]}–${jaren[0]}` : '';
 
@@ -1123,8 +1157,23 @@ function renderWedstrijden(){
     if(jaren.includes(cur)) sel.value = cur;
     if(!sel._wired){ sel.onchange = () => renderWedstrijden(); sel._wired = true; }
   }
+  if(!wedKoppenWired){
+    const thead = $('#wed-tabel') && $('#wed-tabel').querySelector('thead');
+    if(thead){
+      thead.addEventListener('click', e => {
+        const th = e.target.closest('th[data-k]'); if(!th) return;
+        const k = th.dataset.k;
+        if(wedSort.key === k) wedSort.dir = -wedSort.dir;
+        else { wedSort.key = k; wedSort.dir = (k==='datum') ? -1 : 1; }
+        renderWedstrijden();
+      });
+      wedKoppenWired = true;
+    }
+  }
+  wedUpdateKoppen();
+
   const jaar = sel ? sel.value : '';
-  const lijst = jaar ? data.filter(w => (w.datum||'').slice(0,4)===jaar) : data;
+  const lijst = (jaar ? data.filter(w => (w.datum||'').slice(0,4)===jaar) : data.slice()).sort(wedCmp);
   const aant = $('#wed-aantal'); if(aant) aant.textContent = `${lijst.length} wedstrijd${lijst.length===1?'':'en'}`;
   if(!lijst.length){ body.innerHTML = `<tr><td colspan="7" style="color:var(--slate)">Nog geen wedstrijden.</td></tr>`; return; }
   body.innerHTML = lijst.map(w => {
@@ -1133,8 +1182,8 @@ function renderWedstrijden(){
     const uitslag = (w.uitslag===null || w.uitslag===undefined || w.uitslag==='') ? '–'
       : (n!==null ? `${med?med+' ':''}${n}e` : esc(String(w.uitslag)));
     const pl = Array.isArray(w.ploeg) ? w.ploeg.filter(Boolean) : [];
-    const ploeg = pl.length ? pl.map((naam,i)=> i===0 ? `<b>${esc(naam)}</b>` : esc(naam)).join(', ') : '–';
-    const acties = magBeheer ? `<button class="icoon" data-wedit="${w.id}" title="Bewerken / ploeg">✎</button>` : '';
+    const ploeg = pl.length ? `<div class="wed-ploeg">${pl.map(naam=>`<span class="wed-naam">${esc(naam)}</span>`).join('')}</div>` : '–';
+    const acties = magBeheer ? `<button class="knop-rand" data-wedit="${w.id}">Bewerken</button>` : '';
     return `<tr>
       <td style="white-space:nowrap">${esc(dt)}</td>
       <td>${esc(w.plaats||'')}</td>
@@ -1169,7 +1218,7 @@ function openWedForm(id){
   $('#wm-soort').value   = w ? (w.soort||'') : '';
   $('#wm-uitslag').value = w ? (w.uitslag||'') : '';
   const pl = (w && Array.isArray(w.ploeg)) ? w.ploeg : [];
-  for(let i=0;i<6;i++){ $('#wm-p'+i).value = pl[i] || ''; }
+  for(let i=0;i<8;i++){ $('#wm-p'+i).value = pl[i] || ''; }
   vulWedDatalists();
   $('#wm-verwijder').hidden = !w;
   melding('#wm-melding','');
@@ -1182,7 +1231,8 @@ bind('#overlay-wed','click', e => { if(e.target === $('#overlay-wed')) sluitWedF
 
 bind('#f-wed','submit', async e => {
   e.preventDefault();
-  const ploeg = [0,1,2,3,4,5].map(i => { const v=$('#wm-p'+i).value.trim(); return v || null; });
+  const ploeg = [0,1,2,3,4,5,6,7].map(i => { const v=$('#wm-p'+i).value.trim(); return v || null; });
+  while(ploeg.length && ploeg[ploeg.length-1] == null) ploeg.pop();
   const rij = {
     datum:   $('#wm-datum').value || null,
     plaats:  $('#wm-plaats').value.trim() || null,

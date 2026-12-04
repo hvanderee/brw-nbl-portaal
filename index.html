@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261202u">
+<link rel="stylesheet" href="css/styles.css?v=20261202v">
 </head>
 <body>
 
@@ -666,7 +666,7 @@
       <div class="view" id="view-wedstrijden" hidden>
         <section class="sectie">
           <div class="sk"><h2>Wedstrijden</h2><span class="bron" id="wed-bron"></span></div>
-          <div class="rooster r4" id="wed-kpis"></div>
+          <div class="rooster r5" id="wed-kpis"></div>
         </section>
         <section class="sectie" style="margin-top:20px">
           <div class="kaart">
@@ -674,13 +674,21 @@
               <label for="wed-jaar">Jaar</label>
               <select id="wed-jaar" class="corr-select"></select>
               <span class="uitleg" id="wed-aantal"></span>
-              <button class="knop-primair" id="wed-toevoegen" hidden style="margin-left:auto">+ Wedstrijd toevoegen</button>
+              <button class="knop-klein" id="wed-toevoegen" hidden style="margin-left:auto">+ Wedstrijd toevoegen</button>
             </div>
-            <div class="tabelwrap"><table class="besch">
-              <thead><tr><th>Datum</th><th>Plaats</th><th>Klasse</th><th>Soort</th><th class="r">Uitslag</th><th>Ploeg</th><th class="r" style="width:1%"></th></tr></thead>
+            <div class="tabelwrap"><table class="besch" id="wed-tabel">
+              <thead><tr>
+                <th class="sortbaar" data-k="datum">Datum</th>
+                <th class="sortbaar" data-k="plaats">Plaats</th>
+                <th class="sortbaar" data-k="klasse">Klasse</th>
+                <th class="sortbaar" data-k="soort">Soort</th>
+                <th class="r sortbaar" data-k="uitslag">Uitslag</th>
+                <th>Ploeg</th>
+                <th class="r" style="width:1%"></th>
+              </tr></thead>
               <tbody id="wed-body"></tbody>
             </table></div>
-            <p class="uitleg" style="margin:12px 0 0">🥇🥈🥉 = top-3. In de ploeg is de <b>bevelvoerder</b> vetgedrukt, daarna volgen de posities. “–” = ploeg niet bekend.</p>
+            <p class="uitleg" style="margin:12px 0 0">🥇🥈🥉 = top-3. De eerste naam in de ploeg is de bevelvoerder. “–” = ploeg niet bekend. Klik op een kolomkop om te sorteren.</p>
           </div>
         </section>
       </div>
@@ -979,11 +987,13 @@
       <label>Ploeg</label>
       <div class="wed-ploeg-grid">
         <div><label for="wm-p0" class="wed-plabel">Bevelvoerder</label><input id="wm-p0" list="wm-leden" type="text"></div>
-        <div><label for="wm-p1" class="wed-plabel">Positie 1</label><input id="wm-p1" list="wm-leden" type="text"></div>
-        <div><label for="wm-p2" class="wed-plabel">Positie 2</label><input id="wm-p2" list="wm-leden" type="text"></div>
-        <div><label for="wm-p3" class="wed-plabel">Positie 3</label><input id="wm-p3" list="wm-leden" type="text"></div>
-        <div><label for="wm-p4" class="wed-plabel">Positie 4</label><input id="wm-p4" list="wm-leden" type="text"></div>
-        <div><label for="wm-p5" class="wed-plabel">Positie 5</label><input id="wm-p5" list="wm-leden" type="text"></div>
+        <div><label for="wm-p1" class="wed-plabel">Chauffeur/pompbediener</label><input id="wm-p1" list="wm-leden" type="text"></div>
+        <div><label for="wm-p2" class="wed-plabel">Nummer 1</label><input id="wm-p2" list="wm-leden" type="text"></div>
+        <div><label for="wm-p3" class="wed-plabel">Nummer 2</label><input id="wm-p3" list="wm-leden" type="text"></div>
+        <div><label for="wm-p4" class="wed-plabel">Nummer 3</label><input id="wm-p4" list="wm-leden" type="text"></div>
+        <div><label for="wm-p5" class="wed-plabel">Nummer 4</label><input id="wm-p5" list="wm-leden" type="text"></div>
+        <div><label for="wm-p6" class="wed-plabel">Nummer 5</label><input id="wm-p6" list="wm-leden" type="text"></div>
+        <div><label for="wm-p7" class="wed-plabel">Nummer 6</label><input id="wm-p7" list="wm-leden" type="text"></div>
       </div>
       <datalist id="wm-leden"></datalist>
       <datalist id="wm-klasse-opts"></datalist>
@@ -1000,11 +1010,11 @@
 
 <div class="tip" id="tip" hidden></div>
 
-<script src="data.js?v=20261202u"></script>
-<script src="bezetting.js?v=20261202u"></script>
-<script src="beschikbaarheid.js?v=20261202u"></script>
-<script src="js/config.js?v=20261202u"></script>
-<script src="js/dashboard.js?v=20261202u"></script>
-<script type="module" src="js/auth.js?v=20261202u"></script>
+<script src="data.js?v=20261202v"></script>
+<script src="bezetting.js?v=20261202v"></script>
+<script src="beschikbaarheid.js?v=20261202v"></script>
+<script src="js/config.js?v=20261202v"></script>
+<script src="js/dashboard.js?v=20261202v"></script>
+<script type="module" src="js/auth.js?v=20261202v"></script>
 </body>
 </html>
