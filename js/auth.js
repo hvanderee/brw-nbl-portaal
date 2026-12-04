@@ -28,7 +28,7 @@ const inviteCode = new URLSearchParams(location.search).get('u');
 let herstelModus = (flow === 'recovery' || flow === 'invite') || !!inviteCode;
 
 /* ============ TABBLADEN ============ */
-const TABS = ['overzicht','nieuws','beschikbaarheid','paraatheid','uitrukken','mijn','wedstrijden'];
+const TABS = ['overzicht','nieuws','kazerne','beschikbaarheid','paraatheid','uitrukken','mijn','wedstrijden'];
 let tabHuidig = 'overzicht';
 function toonTab(naam){
   tabHuidig = naam;
@@ -36,6 +36,7 @@ function toonTab(naam){
   TABS.forEach(t => { const v = $('#view-'+t); if(v) v.hidden = (t !== naam); });
   $$('.tabknop').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === naam)));
   if(naam === 'nieuws') markeerNieuwsGelezen();
+  if(naam === 'kazerne') laadReserveringen();
   if(naam === 'uitrukken' && window.NBLDash) window.NBLDash.tekenGrafieken();
   if(naam === 'mijn') laadMijnUitrukken();
   if(naam === 'wedstrijden') laadWedstrijden();
@@ -188,6 +189,7 @@ async function naarApp(){
     if(prof.actief === false){ await supabase.auth.signOut(); startAuth('Je account is gedeactiveerd. Neem contact op met de beheerder.'); return; } }
   rolHuidig = rol;
   mijnUserId = user.id;
+  mijnNaam = naam;
   // Baseline; het nieuws-recht (kwalificatie "nieuwsbeheer" op het lid) komt er in laadNieuws bij.
   magNieuws = (rol === 'beheerder');
   $('#wie-naam').textContent = naam;
@@ -889,6 +891,7 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp
 let magNieuws = false, mijnUserId = null, mijnKwals = [];
 let mededelingen = [], gelezenSet = new Set(), nieuwsFilter = 'mij', doelKeuze = new Set();
 let agenda = [];
+let mijnNaam = '', reserveringen = [], kazMaand = null, resConflictOk = false;
 let likeCount = {}, likeMijn = new Set(), afbChosen = null, afbType = null, afbNaam = null;
 const KWALLABEL = Object.fromEntries(KWALS.map(([k,l]) => [k,l]));
 const doelLabel = k => k === 'iedereen' ? 'Iedereen' : (KWALLABEL[k] || k);
@@ -1241,6 +1244,158 @@ async function verwijderAgenda(id){
   const { data, error } = await supabase.functions.invoke('ploeg_beheer', { body: { action:'agenda_del', id } });
   if(error || (data && !data.ok)){ alert((data && data.error) || 'Verwijderen mislukt.'); return; }
   await laadNieuws();
+}
+
+/* ============ Kazerne reserveren ============ */
+const KAZ_DAG = ['Ma','Di','Wo','Do','Vr','Za','Zo'];
+function kazKey(d){ const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
+function kazVandaagKey(){ return kazKey(new Date()); }
+function hhmm(t){ return t ? String(t).slice(0,5) : ''; }
+async function laadReserveringen(){
+  try{
+    const { data } = await supabase.from('reserveringen').select('*').order('datum',{ascending:true}).order('start_tijd',{ascending:true,nullsFirst:true});
+    reserveringen = data || [];
+  }catch(e){ reserveringen = []; }
+  if(!kazMaand){ const n = new Date(); kazMaand = new Date(n.getFullYear(), n.getMonth(), 1); }
+  renderKazerne();
+}
+/* Alle bezettingen op een dag: eigen reserveringen + oefenavonden uit de agenda (niet-voorlopig). */
+function bezetOpDag(key){
+  const uit = reserveringen.filter(r => r.datum === key).map(r => ({
+    bron:'res', id:r.id, hele_dag:r.hele_dag, start:hhmm(r.start_tijd), eind:hhmm(r.eind_tijd),
+    titel:r.doel, door:r.door_naam||'', door_id:r.door_id, opmerking:r.opmerking||''
+  }));
+  for(const it of agenda){
+    if(it.voorlopig || !it.start_op) continue;
+    const d = new Date(it.start_op);
+    if(kazKey(d) !== key) continue;
+    const eind = it.eind_op ? new Date(it.eind_op) : null;
+    uit.push({ bron:'agenda', id:'a'+it.id, hele_dag:!!it.hele_dag,
+      start: it.hele_dag?'':d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}),
+      eind: eind?eind.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):'',
+      titel:it.titel, door:'Oefenavond', door_id:null, opmerking:it.locatie||'' });
+  }
+  return uit.sort((a,b)=> (a.hele_dag?0:1)-(b.hele_dag?0:1) || (a.start||'').localeCompare(b.start||''));
+}
+function kazWissel(delta){ kazMaand = new Date(kazMaand.getFullYear(), kazMaand.getMonth()+delta, 1); renderKazerne(); }
+function renderKazerne(){
+  const box = $('#view-kazerne'); if(!box) return;
+  const kal = $('#kaz-kal'), lijst = $('#kaz-lijst'); if(!kal||!lijst) return;
+  const jaar = kazMaand.getFullYear(), mnd = kazMaand.getMonth();
+  $('#kaz-maandnaam').textContent = `${AG_MND[mnd+1].charAt(0).toUpperCase()+AG_MND[mnd+1].slice(1)} ${jaar}`;
+  // Grid opbouwen (week begint maandag).
+  const eerste = new Date(jaar, mnd, 1);
+  let off = (eerste.getDay()+6)%7; // ma=0
+  const dagenInMnd = new Date(jaar, mnd+1, 0).getDate();
+  const vandaag = kazVandaagKey();
+  let cells = KAZ_DAG.map(d=>`<div class="kaz-kop">${d}</div>`).join('');
+  for(let i=0;i<off;i++) cells += '<div class="kaz-cel leeg"></div>';
+  for(let dag=1; dag<=dagenInMnd; dag++){
+    const key = kazKey(new Date(jaar,mnd,dag));
+    const items = bezetOpDag(key);
+    const heeftRes = items.some(x=>x.bron==='res');
+    const heeftAg = items.some(x=>x.bron==='agenda');
+    const cls = ['kaz-cel'];
+    if(key===vandaag) cls.push('vandaag');
+    if(items.length) cls.push('bezet');
+    const stip = items.length ? `<span class="kaz-stip">${heeftRes?'<i class="pt res"></i>':''}${heeftAg?'<i class="pt ag"></i>':''}</span>` : '';
+    cells += `<button type="button" class="${cls.join(' ')}" data-kazdag="${key}"><span class="kaz-nr">${dag}</span>${stip}</button>`;
+  }
+  kal.innerHTML = cells;
+  kal.querySelectorAll('[data-kazdag]').forEach(b=> b.onclick = ()=> openResForm(null, b.dataset.kazdag));
+  // Lijst: komende bezettingen vanaf vandaag.
+  const komend = [];
+  const grens = vandaag;
+  const keys = new Set([...reserveringen.map(r=>r.datum), ...agenda.filter(a=>!a.voorlopig&&a.start_op).map(a=>kazKey(new Date(a.start_op)))]);
+  [...keys].filter(k=>k>=grens).sort().forEach(k=>{ const items=bezetOpDag(k); if(items.length) komend.push([k,items]); });
+  if(!komend.length){ lijst.innerHTML = '<div class="kaart" style="color:var(--slate)">Nog geen reserveringen. Tik op een dag of op “+ Reserveren”.</div>'; return; }
+  lijst.innerHTML = komend.slice(0,40).map(([k,items])=>{
+    const d = new Date(k+'T00:00:00');
+    const kop = `${KAZ_DAG[(d.getDay()+6)%7]} ${d.getDate()} ${AG_MND[d.getMonth()+1]}`;
+    const rijen = items.map(x=>{
+      const tijd = x.hele_dag ? 'Hele dag' : (x.eind?`${x.start}–${x.eind}`:x.start);
+      const mag = x.bron==='res' && (String(x.door_id)===String(mijnUserId) || rolHuidig==='beheerder');
+      const del = mag ? `<button class="icoon" data-resdel="${x.id}" title="Verwijderen">🗑</button>` : '';
+      const tag = x.bron==='agenda' ? '<span class="kaz-tag ag">oefenavond</span>' : '';
+      return `<div class="kaz-rij ${x.bron}">
+        <div class="kaz-tijd">${esc(tijd)}</div>
+        <div class="kaz-wat"><div class="kaz-doel">${esc(x.titel)} ${tag}</div>
+          <div class="kaz-door">${x.bron==='res'?'Gereserveerd door '+esc(x.door||'lid'):esc(x.opmerking||'Agenda')}${x.opmerking&&x.bron==='res'?' · '+esc(x.opmerking):''}</div></div>
+        <div class="kaz-act">${del}</div>
+      </div>`;
+    }).join('');
+    return `<div class="kaz-dag"><div class="kaz-dagkop">${kop}</div>${rijen}</div>`;
+  }).join('');
+  lijst.querySelectorAll('[data-resdel]').forEach(b=> b.onclick = ()=> verwijderReservering(Number(b.dataset.resdel)));
+}
+function openResForm(id, dateKey){
+  resConflictOk = false;
+  const r = id ? reserveringen.find(x=>x.id===id) : null;
+  $('#res-id').value = r ? r.id : '';
+  $('#res-datum').value = r ? r.datum : (dateKey || kazVandaagKey());
+  $('#res-heledag').checked = r ? !!r.hele_dag : false;
+  $('#res-start').value = r ? hhmm(r.start_tijd) : '';
+  $('#res-eind').value = r ? hhmm(r.eind_tijd) : '';
+  $('#res-doel').value = r ? (r.doel||'') : '';
+  $('#res-opm').value = r ? (r.opmerking||'') : '';
+  resToggleHeledag();
+  $('#res-melding').textContent = '';
+  $('#res-vtitel').textContent = r ? 'Reservering bewerken' : 'Kazerne reserveren';
+  $('#overlay-res').hidden = false;
+  setTimeout(()=>{ const el=$('#res-doel'); if(el) el.focus(); }, 50);
+}
+function resToggleHeledag(){ const v=$('#res-heledag').checked; const t=$('#res-tijden'); if(t) t.hidden=v; }
+function resOverlap(datum, start, eind, heledag, negeerId){
+  return reserveringen.some(r=>{
+    if(r.datum!==datum) return false;
+    if(negeerId && r.id===negeerId) return false;
+    if(heledag || r.hele_dag) return true;
+    const s1=start||'00:00', e1=eind||'23:59', s2=hhmm(r.start_tijd)||'00:00', e2=hhmm(r.eind_tijd)||'23:59';
+    return s1 < e2 && s2 < e1;
+  });
+}
+async function saveReservering(e){
+  e.preventDefault();
+  if(!mijnUserId){ $('#res-melding').textContent='Niet ingelogd.'; return; }
+  const id = $('#res-id').value ? Number($('#res-id').value) : null;
+  const datum = $('#res-datum').value;
+  const heledag = $('#res-heledag').checked;
+  const start = heledag ? null : ($('#res-start').value||null);
+  const eind = heledag ? null : ($('#res-eind').value||null);
+  const doel = $('#res-doel').value.trim();
+  const opm = $('#res-opm').value.trim() || null;
+  if(!datum){ $('#res-melding').textContent='Kies een datum.'; return; }
+  if(!doel){ $('#res-melding').textContent='Vul in waarvoor je reserveert.'; return; }
+  if(!heledag && start && eind && eind<=start){ $('#res-melding').textContent='De eindtijd moet na de begintijd liggen.'; return; }
+  // Dubbele boeking: waarschuwen, en pas bij tweede klik toch vastleggen.
+  if(resOverlap(datum, start, eind, heledag, id) && !resConflictOk){
+    const bez = bezetOpDag(datum).filter(x=>x.bron==='res').map(x=>x.hele_dag?'hele dag':`${x.start}${x.eind?'–'+x.eind:''}`).join(', ');
+    $('#res-melding').innerHTML = `⚠️ De kazerne is dan al bezet (${esc(bez)}). Klik nogmaals op <b>Reserveren</b> om tóch vast te leggen.`;
+    resConflictOk = true; return;
+  }
+  const rij = { datum, hele_dag:heledag, start_tijd:start, eind_tijd:eind, doel, opmerking:opm, door_id:mijnUserId, door_naam:mijnNaam };
+  $('#res-melding').textContent = 'Opslaan…';
+  let error;
+  if(id){ ({ error } = await supabase.from('reserveringen').update(rij).eq('id', id)); }
+  else { ({ error } = await supabase.from('reserveringen').insert(rij)); }
+  if(error){ $('#res-melding').textContent = 'Opslaan mislukt: '+error.message; return; }
+  $('#overlay-res').hidden = true;
+  await laadReserveringen();
+}
+function sluitResForm(){ $('#overlay-res').hidden = true; }
+bind('#res-toevoegen','click', () => openResForm(null, null));
+bind('#res-annuleer','click', sluitResForm);
+bind('#res-heledag','change', resToggleHeledag);
+bind('#kaz-vorige','click', () => kazWissel(-1));
+bind('#kaz-volgende','click', () => kazWissel(1));
+bind('#overlay-res','click', e => { if(e.target === $('#overlay-res')) sluitResForm(); });
+bind('#f-res','submit', saveReservering);
+async function verwijderReservering(id){
+  const r = reserveringen.find(x=>x.id===id);
+  if(!confirm('Deze reservering verwijderen?\n\n'+(r?r.doel:''))) return;
+  const { error } = await supabase.from('reserveringen').delete().eq('id', id);
+  if(error){ alert('Verwijderen mislukt: '+error.message); return; }
+  await laadReserveringen();
 }
 
 /* ============ Verjaardagen ============ */
