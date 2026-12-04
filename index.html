@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261204o">
+<link rel="stylesheet" href="css/styles.css?v=20261204p">
 </head>
 <body>
 
@@ -296,7 +296,15 @@
 
       <!-- ===== Nieuws / mededelingen ===== -->
       <div class="view" id="view-nieuws" hidden>
-        <section class="sectie">
+        <section class="sectie" id="agenda-sectie">
+          <div class="sk">
+            <h2>📅 Agenda</h2>
+            <button class="knop-klein" id="agenda-toevoegen" hidden>+ Agendapunt</button>
+          </div>
+          <div id="agenda-kaart"></div>
+        </section>
+
+        <section class="sectie" style="margin-top:20px">
           <div class="sk">
             <h2>Nieuws &amp; mededelingen</h2>
             <div class="nieuws-acties">
@@ -1040,6 +1048,37 @@
 </div>
 
 <!-- Lichtkrant: volledig scherm, publiek (geen login). Voor op de tv tijdens de oefenavond. -->
+<!-- Modal: agendapunt toevoegen/bewerken -->
+<div class="overlay" id="overlay-agenda" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ag-titel">
+    <h3 id="ag-titel">Agendapunt toevoegen</h3>
+    <form id="f-agenda">
+      <input type="hidden" id="ag-id">
+      <div><label for="ag-naam">Titel</label><input id="ag-naam" type="text" placeholder="bijv. Jaarvergadering" required></div>
+      <label class="check" style="margin-top:14px"><input type="checkbox" id="ag-voorlopig"> Datum nog niet vast (voorlopig)</label>
+      <div id="ag-vast">
+        <div class="veld2" style="margin-top:12px">
+          <div><label for="ag-datum">Datum</label><input id="ag-datum" type="date"></div>
+          <div><label for="ag-tijd">Tijd</label><input id="ag-tijd" type="time">
+            <label class="check" style="margin-top:8px"><input type="checkbox" id="ag-heledag"> Hele dag</label></div>
+        </div>
+        <div style="margin-top:12px"><label for="ag-eind">Eindtijd (optioneel)</label><input id="ag-eind" type="time"></div>
+      </div>
+      <div id="ag-voorlopig-veld" hidden>
+        <label for="ag-kandidaat" style="margin-top:12px">Kandidaat-data (tekst)</label>
+        <input id="ag-kandidaat" type="text" placeholder="bijv. 16, 23 of 30 januari 2027">
+      </div>
+      <div style="margin-top:12px"><label for="ag-locatie">Locatie (optioneel)</label><input id="ag-locatie" type="text" placeholder="bijv. Kazerne"></div>
+      <div style="margin-top:12px"><label for="ag-omschrijving">Omschrijving (optioneel)</label><textarea id="ag-omschrijving" rows="2" placeholder="bijv. In bluspak en operationeel uniform"></textarea></div>
+      <div class="modal-actie">
+        <button type="button" class="knop annuleer" id="ag-annuleer">Annuleren</button>
+        <button type="submit" class="knop" id="ag-opslaan">Opslaan</button>
+      </div>
+      <div class="melding" id="ag-melding" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+</div>
+
 <div id="lichtkrant" hidden>
   <div class="lk-top">
     <span class="lk-klok" id="lk-klok"><span class="lk-datum">--</span><span class="lk-tijd">--:--:--</span></span>
@@ -1062,11 +1101,11 @@
 
 <div class="tip" id="tip" hidden></div>
 
-<script src="data.js?v=20261204o"></script>
-<script src="bezetting.js?v=20261204o"></script>
-<script src="beschikbaarheid.js?v=20261204o"></script>
-<script src="js/config.js?v=20261204o"></script>
-<script src="js/dashboard.js?v=20261204o"></script>
-<script type="module" src="js/auth.js?v=20261204o"></script>
+<script src="data.js?v=20261204p"></script>
+<script src="bezetting.js?v=20261204p"></script>
+<script src="beschikbaarheid.js?v=20261204p"></script>
+<script src="js/config.js?v=20261204p"></script>
+<script src="js/dashboard.js?v=20261204p"></script>
+<script type="module" src="js/auth.js?v=20261204p"></script>
 </body>
 </html>

@@ -137,7 +137,7 @@ Deno.serve(async (req) => {
   let body: { action?: string; id?: number; via?: string; code?: string; rij?: Record<string, unknown>;
     incident?: Record<string, unknown>; deelnemers?: Array<Record<string, unknown>>;
     incidenten?: Array<Record<string, unknown>>; opkomst?: Array<Record<string, unknown>>;
-    mededeling?: Record<string, unknown>; aantal?: number; secret?: string; moment?: string } = {};
+    mededeling?: Record<string, unknown>; agenda?: Record<string, unknown>; aantal?: number; secret?: string; moment?: string } = {};
   try { body = await req.json(); } catch { /* status mag zonder body */ }
   const action = body.action ?? "status";
 
@@ -371,7 +371,7 @@ Deno.serve(async (req) => {
   const magNieuws = isBeheerder || eigenLid?.nieuwsbeheer === true;
   // Nieuws-acties mogen óók door iemand met alleen nieuws-recht (de ploegchef); al het andere
   // beheerwerk blijft voorbehouden aan een volledige beheerder.
-  const nieuwsActies = new Set(["med_save", "med_del"]);
+  const nieuwsActies = new Set(["med_save", "med_del", "agenda_save", "agenda_del"]);
   if (nieuwsActies.has(action)) {
     if (!magNieuws) return json({ ok: false, error: "Je mag de nieuwsmodule niet beheren." }, 403);
   } else if (!isBeheerder) {
@@ -575,6 +575,42 @@ Deno.serve(async (req) => {
   if (action === "med_del") {
     if (!body.id) return json({ ok: false, error: "Geen bericht opgegeven." }, 400);
     const { error } = await admin.from("mededelingen").delete().eq("id", Number(body.id));
+    if (error) return json({ ok: false, error: error.message }, 500);
+    return json({ ok: true });
+  }
+
+  // --- Agenda-punten aanmaken, bewerken of verwijderen (beheerder óf nieuws-recht) ---
+  if (action === "agenda_save") {
+    const a = body.agenda ?? {};
+    const titel = String(a.titel ?? "").trim();
+    if (!titel) return json({ ok: false, error: "Titel is verplicht." }, 400);
+    const voorlopig = a.voorlopig === true;
+    if (!voorlopig && !a.start_op) return json({ ok: false, error: "Vul een datum in of zet het punt op voorlopig." }, 400);
+    const rij = {
+      titel,
+      start_op: a.start_op ? new Date(String(a.start_op)).toISOString() : new Date().toISOString(),
+      eind_op: a.eind_op ? new Date(String(a.eind_op)).toISOString() : null,
+      hele_dag: a.hele_dag === true,
+      locatie: (typeof a.locatie === "string" && a.locatie.trim()) ? a.locatie.trim() : null,
+      omschrijving: (typeof a.omschrijving === "string" && a.omschrijving.trim()) ? a.omschrijving.trim() : null,
+      voorlopig,
+      kandidaat: (typeof a.kandidaat === "string" && a.kandidaat.trim()) ? a.kandidaat.trim() : null,
+      bewerkt_op: new Date().toISOString(),
+    };
+    const id = a.id ? Number(a.id) : null;
+    if (id) {
+      const { error } = await admin.from("agenda").update(rij).eq("id", id);
+      if (error) return json({ ok: false, error: error.message }, 500);
+    } else {
+      const { error } = await admin.from("agenda").insert(rij);
+      if (error) return json({ ok: false, error: error.message }, 500);
+    }
+    return json({ ok: true });
+  }
+
+  if (action === "agenda_del") {
+    if (!body.id) return json({ ok: false, error: "Geen agendapunt opgegeven." }, 400);
+    const { error } = await admin.from("agenda").delete().eq("id", Number(body.id));
     if (error) return json({ ok: false, error: error.message }, 500);
     return json({ ok: true });
   }

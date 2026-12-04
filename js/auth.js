@@ -888,6 +888,7 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp
 /* ============ Nieuws / mededelingen ============ */
 let magNieuws = false, mijnUserId = null, mijnKwals = [];
 let mededelingen = [], gelezenSet = new Set(), nieuwsFilter = 'mij', doelKeuze = new Set();
+let agenda = [];
 let likeCount = {}, likeMijn = new Set(), afbChosen = null;
 const KWALLABEL = Object.fromEntries(KWALS.map(([k,l]) => [k,l]));
 const doelLabel = k => k === 'iedereen' ? 'Iedereen' : (KWALLABEL[k] || k);
@@ -921,19 +922,23 @@ async function laadNieuws(email){
       // Nieuws-recht: beheerder, óf de kwalificatie 'nieuwsbeheer' op het eigen lid.
       magNieuws = (rolHuidig === 'beheerder') || !!(lid && lid.nieuwsbeheer);
     }
-    const [{ data: meds }, { data: gel }, { data: likes }] = await Promise.all([
+    const [{ data: meds }, { data: gel }, { data: likes }, { data: ag }] = await Promise.all([
       supabase.from('mededelingen').select('*').order('gepind',{ascending:false}).order('aangemaakt_op',{ascending:false}),
       supabase.from('mededeling_gelezen').select('mededeling_id'),
       supabase.from('mededeling_like').select('mededeling_id,user_id'),
+      supabase.from('agenda').select('*').order('start_op',{ascending:true}),
     ]);
     mededelingen = meds || [];
+    agenda = ag || [];
     gelezenSet = new Set((gel||[]).map(g => g.mededeling_id));
     likeCount = {}; likeMijn = new Set();
     for(const l of (likes||[])){ likeCount[l.mededeling_id] = (likeCount[l.mededeling_id]||0)+1; if(String(l.user_id)===String(mijnUserId)) likeMijn.add(l.mededeling_id); }
     // Knop "Bericht plaatsen" + filter tonen voor wie mag.
     $('#nieuw-bericht').hidden = !magNieuws;
     $('#nieuws-filter').hidden = !magNieuws;
+    const agKnop = $('#agenda-toevoegen'); if(agKnop) agKnop.hidden = !magNieuws;
     renderNieuws();
+    renderAgenda();
     updateBadge();
     updateBelKnop();
   }catch(e){ /* stil: nieuws is niet kritisch voor de rest van het portaal */ }
@@ -1064,6 +1069,141 @@ function renderOverzichtNieuws(){
     </button>`;
   }).join('');
   box.querySelectorAll('[data-ovber]').forEach(b => b.onclick = () => toonTab('nieuws'));
+}
+
+/* ============ Agenda ============ */
+const AG_MND = ['','januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+function agDatumLabel(it){
+  if(it.voorlopig) return it.kandidaat || 'Datum volgt';
+  const d = new Date(it.start_op);
+  const dag = `${d.getDate()} ${AG_MND[d.getMonth()+1]} ${d.getFullYear()}`;
+  if(it.hele_dag) return dag;
+  return `${dag} · ${d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}`;
+}
+function agIsVoorbij(it){
+  if(it.voorlopig) return false;
+  const eind = it.eind_op ? new Date(it.eind_op) : new Date(new Date(it.start_op).getTime() + (it.hele_dag?24*3600*1000:3600*1000));
+  return eind.getTime() < Date.now();
+}
+function renderAgenda(){
+  const box = $('#agenda-kaart'); if(!box) return;
+  const komend = agenda.filter(it => !agIsVoorbij(it))
+    .sort((a,b) => (a.voorlopig?1:0)-(b.voorlopig?1:0) || new Date(a.start_op) - new Date(b.start_op));
+  if(!komend.length){ box.innerHTML = '<div class="kaart" style="color:var(--slate)">Geen agendapunten.</div>'; return; }
+  box.innerHTML = '<div class="agenda-lijst">' + komend.map(it => {
+    const knop = it.voorlopig
+      ? '<span class="ag-volgt">datum volgt</span>'
+      : `<button class="knop-rand ag-ics" data-agics="${it.id}">📅 In agenda zetten</button>`;
+    const beheer = magNieuws ? `<span class="ag-beheer"><button class="icoon" data-agedit="${it.id}" title="Bewerken">✎</button><button class="icoon" data-agdel="${it.id}" title="Verwijderen">🗑</button></span>` : '';
+    return `<div class="ag-rij${it.voorlopig?' voorlopig':''}">
+      <div class="ag-datum">${esc(agDatumLabel(it))}</div>
+      <div class="ag-mid"><div class="ag-titel">${esc(it.titel)}${beheer}</div>
+        ${it.locatie?`<div class="ag-loc">📍 ${esc(it.locatie)}</div>`:''}
+        ${it.omschrijving?`<div class="ag-oms">${esc(it.omschrijving)}</div>`:''}</div>
+      <div class="ag-actie">${knop}</div>
+    </div>`;
+  }).join('') + '</div>';
+  box.querySelectorAll('[data-agics]').forEach(b => b.onclick = () => zetInAgenda(Number(b.dataset.agics)));
+  box.querySelectorAll('[data-agedit]').forEach(b => b.onclick = () => openAgendaForm(Number(b.dataset.agedit)));
+  box.querySelectorAll('[data-agdel]').forEach(b => b.onclick = () => verwijderAgenda(Number(b.dataset.agdel)));
+}
+
+/* .ics genereren en openen — werkt op iOS (Apple Agenda) en Android (Google Agenda). */
+function icsStamp(d){ const p=n=>String(n).padStart(2,'0'); return `${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}Z`; }
+function icsDag(d){ const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`; }
+function icsEsc(s){ return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n'); }
+function bouwIcs(it){
+  const start = new Date(it.start_op);
+  const eind = it.eind_op ? new Date(it.eind_op) : new Date(start.getTime() + (it.hele_dag?24*3600*1000:3600*1000));
+  const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Brandweer Nieuw-Beijerland//Agenda//NL','CALSCALE:GREGORIAN','BEGIN:VEVENT',
+    `UID:agenda-${it.id}-${Date.now()}@brandweernieuwbeijerland.nl`, `DTSTAMP:${icsStamp(new Date())}`];
+  if(it.hele_dag){ L.push(`DTSTART;VALUE=DATE:${icsDag(start)}`, `DTEND;VALUE=DATE:${icsDag(eind)}`); }
+  else { L.push(`DTSTART:${icsStamp(start)}`, `DTEND:${icsStamp(eind)}`); }
+  L.push(`SUMMARY:${icsEsc(it.titel)}`);
+  if(it.locatie) L.push(`LOCATION:${icsEsc(it.locatie)}`);
+  if(it.omschrijving) L.push(`DESCRIPTION:${icsEsc(it.omschrijving)}`);
+  L.push('END:VEVENT','END:VCALENDAR');
+  return L.join('\r\n') + '\r\n';
+}
+function zetInAgenda(id){
+  const it = agenda.find(x => x.id === id); if(!it || it.voorlopig) return;
+  const ics = bouwIcs(it);
+  if(isIOS()){
+    window.location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+  } else {
+    const blob = new Blob([ics], { type:'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const naam = (it.titel||'agenda').replace(/[^\w\- ]+/g,'').trim().slice(0,40) || 'agenda';
+    const a = document.createElement('a'); a.href = url; a.download = naam + '.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+}
+
+/* Agenda beheren (beheerder / nieuws-recht) */
+function agToggleVoorlopig(){
+  const v = $('#ag-voorlopig').checked;
+  const vast = $('#ag-vast'), vv = $('#ag-voorlopig-veld');
+  if(vast) vast.hidden = v; if(vv) vv.hidden = !v;
+}
+function openAgendaForm(id){
+  const it = id ? agenda.find(x => x.id === id) : null;
+  const p = n => String(n).padStart(2,'0');
+  $('#ag-titel').textContent = it ? 'Agendapunt bewerken' : 'Agendapunt toevoegen';
+  $('#ag-id').value = it ? it.id : '';
+  $('#ag-naam').value = it ? (it.titel||'') : '';
+  $('#ag-voorlopig').checked = !!(it && it.voorlopig);
+  $('#ag-kandidaat').value = it ? (it.kandidaat||'') : '';
+  $('#ag-heledag').checked = !!(it && it.hele_dag);
+  $('#ag-locatie').value = it ? (it.locatie||'') : '';
+  $('#ag-omschrijving').value = it ? (it.omschrijving||'') : '';
+  if(it && it.start_op && !it.voorlopig){
+    const d = new Date(it.start_op);
+    $('#ag-datum').value = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+    $('#ag-tijd').value = it.hele_dag ? '' : `${p(d.getHours())}:${p(d.getMinutes())}`;
+  } else { $('#ag-datum').value = ''; $('#ag-tijd').value = ''; }
+  $('#ag-eind').value = (it && it.eind_op && !it.hele_dag) ? (() => { const e=new Date(it.eind_op); return `${p(e.getHours())}:${p(e.getMinutes())}`; })() : '';
+  agToggleVoorlopig();
+  melding('#ag-melding','');
+  $('#overlay-agenda').hidden = false;
+  $('#ag-naam').focus();
+}
+function sluitAgendaForm(){ $('#overlay-agenda').hidden = true; }
+bind('#agenda-toevoegen','click', () => openAgendaForm(null));
+bind('#ag-annuleer','click', sluitAgendaForm);
+bind('#ag-voorlopig','change', agToggleVoorlopig);
+bind('#overlay-agenda','click', e => { if(e.target === $('#overlay-agenda')) sluitAgendaForm(); });
+bind('#f-agenda','submit', async e => {
+  e.preventDefault();
+  const voorlopig = $('#ag-voorlopig').checked;
+  const titel = $('#ag-naam').value.trim();
+  if(!titel){ melding('#ag-melding','Vul een titel in.','fout'); return; }
+  let start_op = null, hele_dag = $('#ag-heledag').checked, eind_op = null;
+  if(!voorlopig){
+    const datum = $('#ag-datum').value;
+    if(!datum){ melding('#ag-melding','Vul een datum in, of zet het punt op voorlopig.','fout'); return; }
+    const tijd = $('#ag-tijd').value;
+    if(!tijd) hele_dag = true;               // geen tijd ingevuld = hele dag
+    start_op = new Date(`${datum}T${hele_dag?'00:00':tijd}`).toISOString();
+    const eind = $('#ag-eind').value;
+    if(eind && !hele_dag) eind_op = new Date(`${datum}T${eind}`).toISOString();
+  }
+  const obj = { id: $('#ag-id').value || null, titel, voorlopig,
+    kandidaat: voorlopig ? $('#ag-kandidaat').value.trim() : null,
+    start_op, eind_op, hele_dag,
+    locatie: $('#ag-locatie').value.trim(), omschrijving: $('#ag-omschrijving').value.trim() };
+  $('#ag-opslaan').disabled = true; melding('#ag-melding','Opslaan…');
+  const { data, error } = await supabase.functions.invoke('ploeg_beheer', { body: { action:'agenda_save', agenda: obj } });
+  $('#ag-opslaan').disabled = false;
+  if(error || (data && !data.ok)){ melding('#ag-melding', (data && data.error) || vertaalFout((error&&error.message)||'Mislukt.'), 'fout'); return; }
+  sluitAgendaForm(); await laadNieuws();
+});
+async function verwijderAgenda(id){
+  const it = agenda.find(x => x.id === id);
+  if(!confirm('Dit agendapunt verwijderen?\n\n'+(it?it.titel:''))) return;
+  const { data, error } = await supabase.functions.invoke('ploeg_beheer', { body: { action:'agenda_del', id } });
+  if(error || (data && !data.ok)){ alert((data && data.error) || 'Verwijderen mislukt.'); return; }
+  await laadNieuws();
 }
 
 /* ============ Verjaardagen ============ */
