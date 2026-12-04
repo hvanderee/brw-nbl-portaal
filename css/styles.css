@@ -597,10 +597,12 @@ td .em{color:var(--slate);font-size:13px}
 .ag-ics{white-space:nowrap}
 .ag-beheer{display:inline-flex;gap:2px}
 @media (max-width:560px){
-  .ag-rij{flex-wrap:wrap;gap:6px}
-  .ag-datum{flex-basis:100%;min-width:0;color:var(--red);font-size:13.5px}
-  .ag-actie{flex-basis:100%;margin-top:4px}
-  .ag-ics{width:100%}
+  .ag-rij{flex-wrap:wrap;gap:3px;padding:10px 12px}
+  .ag-datum{flex-basis:100%;min-width:0;color:var(--red);font-size:12.5px}
+  .ag-titel{font-size:14px}
+  .ag-kand,.ag-loc,.ag-oms{font-size:12px;margin-top:2px}
+  .ag-actie{flex-basis:auto;margin-top:6px}
+  .ag-ics{width:auto;height:30px;padding:0 10px;font-size:12px}
 }
 .verj-rij.jarig .verj-naam{color:#8a6d1e}
 .verj-rij.jarig .verj-dat{color:#B8860B;font-weight:700}
@@ -624,6 +626,7 @@ td .em{color:var(--slate);font-size:13px}
 .pt.ag{background:var(--blue)}
 .kaz-legenda{display:flex;gap:18px;justify-content:center;margin-top:12px;font-size:12.5px;color:var(--slate)}
 .kaz-legenda span{display:inline-flex;align-items:center;gap:6px}
+#kaz-lijst{margin-top:14px}
 .kaz-dag{margin-bottom:14px}
 .kaz-dagkop{font-size:13px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.03em;margin:0 0 6px 2px}
 .kaz-rij{display:flex;align-items:flex-start;gap:14px;background:var(--white);border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:6px}
