@@ -1472,3 +1472,55 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
   $$('#nieuws-filter button').forEach(x => x.classList.toggle('aan', x === b));
   renderNieuws();
 });
+
+/* ============ Lichtkrant (publiek, volledig scherm, geen login) ============ */
+(function(){
+  const el = (id) => document.getElementById(id);
+  const lk = el('lichtkrant'); if(!lk) return;
+  let scope = 'nbl', timer = null, klokTimer = null;
+  const FUNC = SUPABASE_URL + '/functions/v1/ploeg_beheer';
+  const pad = (n) => String(n).padStart(2,'0');
+  const lkEsc = (s) => { const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; };
+  function tekenKlok(){
+    const d = new Date();
+    const k = el('lk-klok'); if(k) k.textContent = `${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+  function tijdKort(iso){ try{ const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }catch(e){ return ''; } }
+  async function haal(){
+    const st = el('lk-status'), box = el('lk-melding'), voet = el('lk-voet-tekst');
+    try{
+      const r = await fetch(FUNC, { method:'POST', headers:{ 'Content-Type':'application/json', 'apikey':SUPABASE_KEY, 'Authorization':'Bearer '+SUPABASE_KEY }, body: JSON.stringify({ action:'p2000_live', scope }) });
+      const j = await r.json();
+      if(st) st.classList.remove('off');
+      const m = j && j.melding;
+      if(m && m.bericht){
+        const plaats = (m.plaats || '').toUpperCase();
+        const prio = (m.prioriteit != null) ? `<span class="lk-prio">PRIO ${m.prioriteit}${plaats ? ' &middot; ' + lkEsc(plaats) : ''}</span>` : '';
+        if(box){ box.classList.remove('leeg'); box.innerHTML = prio + lkEsc(m.bericht); }
+        if(voet) voet.textContent = m.ontvangen ? ('MELDING ' + tijdKort(m.ontvangen)) : '';
+      } else {
+        if(box){ box.classList.add('leeg'); box.textContent = 'GEEN RECENTE MELDING'; }
+        if(voet) voet.textContent = '';
+      }
+    }catch(e){ if(st) st.classList.add('off'); }
+  }
+  function start(){
+    lk.hidden = false;
+    tekenKlok(); if(!klokTimer) klokTimer = setInterval(tekenKlok, 1000);
+    haal(); if(timer) clearInterval(timer); timer = setInterval(haal, 15000);
+    try{ if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }catch(e){}
+  }
+  function stop(){
+    lk.hidden = true;
+    if(timer){ clearInterval(timer); timer = null; }
+    try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
+  }
+  const ob = el('open-lichtkrant'); if(ob) ob.onclick = start;
+  const sb = el('lk-sluit'); if(sb) sb.onclick = stop;
+  document.addEventListener('keydown', (e) => { if(!lk.hidden && e.key === 'Escape') stop(); });
+  lk.querySelectorAll('.lk-knop').forEach(b => b.onclick = () => {
+    scope = b.dataset.scope;
+    lk.querySelectorAll('.lk-knop').forEach(x => x.classList.toggle('aan', x === b));
+    haal();
+  });
+})();

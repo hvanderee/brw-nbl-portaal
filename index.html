@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261204c">
+<link rel="stylesheet" href="css/styles.css?v=20261204d">
 </head>
 <body>
 
@@ -87,6 +87,11 @@
           <button class="knop" type="submit" id="n-knop">Opslaan en inloggen</button>
         </form>
         <div class="melding" id="n-melding" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="lk-launch">
+        <button class="knop-rand" id="open-lichtkrant" type="button">📺 Lichtkrant — voor op de tv</button>
+        <span class="uitleg">Live P2000-meldingen, zonder inloggen. Handig op de oefenavond.</span>
       </div>
     </div>
     <footer class="org-voet">
@@ -1022,13 +1027,32 @@
   </div>
 </div>
 
+<!-- Lichtkrant: volledig scherm, publiek (geen login). Voor op de tv tijdens de oefenavond. -->
+<div id="lichtkrant" hidden>
+  <div class="lk-top">
+    <span class="lk-klok" id="lk-klok">--:--:--</span>
+    <span class="lk-merk">BRANDWEER</span>
+    <span class="lk-status" id="lk-status" title="Live"></span>
+  </div>
+  <div class="lk-scope" id="lk-scope">
+    <button class="lk-knop aan" type="button" data-scope="nbl">Nieuw-Beijerland</button>
+    <button class="lk-knop" type="button" data-scope="zhz">Zuid-Holland Zuid</button>
+    <button class="lk-knop" type="button" data-scope="rr">Rotterdam-Rijnmond + ZHZ</button>
+  </div>
+  <div class="lk-scherm">
+    <div class="lk-melding" id="lk-melding">VERBINDEN…</div>
+  </div>
+  <div class="lk-voet"><span id="lk-voet-tekst"></span></div>
+  <button class="lk-sluit" id="lk-sluit" type="button" aria-label="Lichtkrant sluiten">✕</button>
+</div>
+
 <div class="tip" id="tip" hidden></div>
 
-<script src="data.js?v=20261204c"></script>
-<script src="bezetting.js?v=20261204c"></script>
-<script src="beschikbaarheid.js?v=20261204c"></script>
-<script src="js/config.js?v=20261204c"></script>
-<script src="js/dashboard.js?v=20261204c"></script>
-<script type="module" src="js/auth.js?v=20261204c"></script>
+<script src="data.js?v=20261204d"></script>
+<script src="bezetting.js?v=20261204d"></script>
+<script src="beschikbaarheid.js?v=20261204d"></script>
+<script src="js/config.js?v=20261204d"></script>
+<script src="js/dashboard.js?v=20261204d"></script>
+<script type="module" src="js/auth.js?v=20261204d"></script>
 </body>
 </html>

@@ -204,6 +204,122 @@ Deno.serve(async (req) => {
     return json({ ok: true, jarigen: lijst.length, verstuurd });
   }
 
+  // --- Systeemactie: P2000-poller, aangeroepen door pg_cron (GEEN login) ---
+  if (action === "p2000_poll") {
+    const authz = req.headers.get("Authorization") ?? "";
+    const okBearer = !!SERVICE && authz === `Bearer ${SERVICE}`;
+    const okSecret = !!CRON_SECRET && String(body.secret ?? "") === CRON_SECRET;
+    if (!okBearer && !okSecret) return json({ ok: false, error: "unauthorized" }, 401);
+
+    const { data: cfg } = await admin.from("p2000_config").select("dashpatch_key").eq("id", 1).maybeSingle();
+    const DASH_KEY = (cfg as { dashpatch_key?: string } | null)?.dashpatch_key ?? "";
+    if (!DASH_KEY) return json({ ok: false, error: "geen dashpatch_key" }, 500);
+
+    const { data: caps } = await admin.from("p2000_capcodes").select("capcode,maakt_uitruk,actief").eq("actief", true);
+    const capList = (caps ?? []) as Array<{ capcode: string; maakt_uitruk: boolean }>;
+    if (!capList.length) return json({ ok: true, capcodes: 0, nieuw: 0, gepusht: 0 });
+    const triggerCaps = new Set(capList.filter((c) => c.maakt_uitruk).map((c) => String(c.capcode)));
+
+    let nieuw = 0, gepusht = 0;
+    const pushUitruk = new Map<string, { bericht: string; plaats: string | null }>();
+
+    for (const c of capList) {
+      const cap = String(c.capcode);
+      let msgs: Array<Record<string, unknown>> = [];
+      try {
+        const r = await fetch(`https://dashpatch.pijlwagen.dev/api/v1/capcodes/${cap}/messages?per_page=25`, {
+          headers: { "Accept": "application/json", "Authorization": "Bearer " + DASH_KEY },
+        });
+        if (r.ok) { const j = await r.json(); msgs = Array.isArray(j?.data) ? j.data : []; }
+      } catch { /* bron tijdelijk weg: volgende ronde opnieuw */ }
+
+      for (const m of msgs) {
+        const dpId = Number(m.id);
+        if (!dpId) continue;
+        const bericht = String(m.message ?? "");
+        const prio = m.priority == null ? null : Number(m.priority);
+        const dienst = String(m.service ?? "");
+        const ontv = m.received_at ? String(m.received_at) : null;
+        const incId = m.incident_id == null ? null : Number(m.incident_id);
+        const loc = Array.isArray(m.localities) ? (m.localities[0] as { name?: string } | undefined) : undefined;
+        const plaats = loc?.name ? String(loc.name) : null;
+        const isTest = /^\s*test\b/i.test(bericht) || dienst === "unknown";
+
+        const { error: insErr } = await admin.from("p2000_meldingen").insert({
+          dashpatch_id: dpId, incident_id: incId, capcode: cap, bericht,
+          flex_bericht: String(m.flex_message ?? ""), prioriteit: prio, dienst,
+          ontvangen_op: ontv, plaats, ruw: m,
+        });
+        if (insErr) continue; // bestaat al (unique dashpatch_id) of fout -> overslaan
+        nieuw++;
+
+        // Verse, echte brandweeruitruk op een trigger-capcode -> 1 push per incident
+        const vers = !!ontv && (Date.now() - new Date(ontv).getTime() < 20 * 60 * 1000);
+        const uitruk = triggerCaps.has(cap) && !isTest && vers && (dienst === "brandweer" || (prio != null && prio <= 2));
+        if (uitruk) {
+          const key = incId != null ? "i" + incId : "m" + dpId;
+          if (!pushUitruk.has(key)) pushUitruk.set(key, { bericht, plaats });
+        }
+      }
+    }
+
+    for (const [, info] of pushUitruk) {
+      try {
+        const r = await stuurPush(admin, ["iedereen"], {
+          title: "🚨 Uitruk — " + (info.plaats || "Nieuw-Beijerland"),
+          body: info.bericht || "P2000-alarmering",
+          url: PORTAL + "#uitrukken", tag: "p2000-uitruk",
+        });
+        gepusht += r.verstuurd;
+      } catch { /* best-effort */ }
+    }
+
+    return json({ ok: true, capcodes: capList.length, nieuw, gepusht });
+  }
+
+  // --- Publieke actie: live lichtkrant-data (GEEN login; publieke P2000-info, gecachet) ---
+  if (action === "p2000_live") {
+    const scope = ["nbl", "zhz", "rr"].includes(String(body.scope)) ? String(body.scope) : "nbl";
+    const pick = (m: Record<string, unknown>) => ({
+      id: m.id,
+      bericht: String(m.message ?? ""),
+      prioriteit: m.priority ?? null,
+      dienst: String(m.service ?? ""),
+      ontvangen: m.received_at ?? null,
+      plaats: Array.isArray(m.localities) && m.localities[0] ? String((m.localities[0] as { name?: string }).name ?? "") : null,
+    });
+    const { data: c } = await admin.from("p2000_live_cache").select("payload,ts").eq("scope", scope).maybeSingle();
+    if (c && c.ts && (Date.now() - new Date(String(c.ts)).getTime() < 12000)) {
+      return json({ ok: true, cached: true, ...(c.payload as Record<string, unknown>) });
+    }
+    const { data: cfg } = await admin.from("p2000_config").select("dashpatch_key").eq("id", 1).maybeSingle();
+    const DASH = (cfg as { dashpatch_key?: string } | null)?.dashpatch_key ?? "";
+    if (!DASH) return json({ ok: false, error: "geen sleutel" }, 500);
+    const H = { "Accept": "application/json", "Authorization": "Bearer " + DASH };
+    let latest: Record<string, unknown> | null = null;
+    const nieuwer = (a: Record<string, unknown>, b: Record<string, unknown> | null) =>
+      !b || new Date(String(a.received_at)) > new Date(String(b.received_at));
+    // Capcodes per scope: nbl = eigen post-capcodes; zhz/rr = regionale meldtafel-capcodes.
+    let capcodes: string[] = [];
+    if (scope === "zhz") capcodes = ["001403003"];
+    else if (scope === "rr") capcodes = ["001400999"];
+    else {
+      const { data: caps } = await admin.from("p2000_capcodes").select("capcode").eq("actief", true);
+      capcodes = ((caps ?? []) as Array<{ capcode: string }>).map((c) => String(c.capcode));
+    }
+    try {
+      for (const cap of capcodes) {
+        const r = await fetch(`https://dashpatch.pijlwagen.dev/api/v1/capcodes/${cap}/messages?per_page=5`, { headers: H });
+        if (!r.ok) continue;
+        const j = await r.json();
+        for (const m of (j?.data ?? [])) { if (nieuwer(m, latest)) latest = m; }
+      }
+    } catch { /* bron tijdelijk weg */ }
+    const payload = { scope, melding: latest ? pick(latest) : null };
+    await admin.from("p2000_live_cache").upsert({ scope, payload, ts: new Date().toISOString() });
+    return json({ ok: true, cached: false, ...payload });
+  }
+
   // --- aanroeper verifiëren: moet een ingelogde beheerder zijn ---
   const authHeader = req.headers.get("Authorization") ?? "";
   const asUser = createClient(URL, ANON, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false } });
