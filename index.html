@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261202t">
+<link rel="stylesheet" href="css/styles.css?v=20261202u">
 </head>
 <body>
 
@@ -674,9 +674,10 @@
               <label for="wed-jaar">Jaar</label>
               <select id="wed-jaar" class="corr-select"></select>
               <span class="uitleg" id="wed-aantal"></span>
+              <button class="knop-primair" id="wed-toevoegen" hidden style="margin-left:auto">+ Wedstrijd toevoegen</button>
             </div>
             <div class="tabelwrap"><table class="besch">
-              <thead><tr><th>Datum</th><th>Plaats</th><th>Klasse</th><th>Soort</th><th class="r">Uitslag</th><th>Ploeg</th></tr></thead>
+              <thead><tr><th>Datum</th><th>Plaats</th><th>Klasse</th><th>Soort</th><th class="r">Uitslag</th><th>Ploeg</th><th class="r" style="width:1%"></th></tr></thead>
               <tbody id="wed-body"></tbody>
             </table></div>
             <p class="uitleg" style="margin:12px 0 0">🥇🥈🥉 = top-3. In de ploeg is de <b>bevelvoerder</b> vetgedrukt, daarna volgen de posities. “–” = ploeg niet bekend.</p>
@@ -956,14 +957,54 @@
   </div>
 </div>
 
+<!-- Modal: wedstrijd toevoegen/bewerken (beheerder) -->
+<div class="overlay" id="overlay-wed" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="wm-titel">
+    <h3 id="wm-titel">Wedstrijd toevoegen</h3>
+    <p class="sub">Vul de wedstrijdgegevens en de ploeg in. Lege posities laat je leeg.</p>
+    <form id="f-wed">
+      <input type="hidden" id="wm-id">
+      <div class="veld2">
+        <div><label for="wm-datum">Datum</label><input id="wm-datum" type="date"></div>
+        <div><label for="wm-plaats">Plaats</label><input id="wm-plaats" type="text" placeholder="bijv. Klaaswaal"></div>
+      </div>
+      <div class="veld2">
+        <div><label for="wm-klasse">Klasse</label><input id="wm-klasse" type="text" list="wm-klasse-opts" placeholder="bijv. 112, Brand, Regio"></div>
+        <div><label for="wm-soort">Soort</label><input id="wm-soort" type="text" list="wm-soort-opts" placeholder="bijv. Provinciaal"></div>
+      </div>
+      <div class="veld2">
+        <div><label for="wm-uitslag">Eindklassering</label><input id="wm-uitslag" type="text" placeholder="bijv. 1 — of ? / niet gespeeld"></div>
+        <div></div>
+      </div>
+      <label>Ploeg</label>
+      <div class="wed-ploeg-grid">
+        <div><label for="wm-p0" class="wed-plabel">Bevelvoerder</label><input id="wm-p0" list="wm-leden" type="text"></div>
+        <div><label for="wm-p1" class="wed-plabel">Positie 1</label><input id="wm-p1" list="wm-leden" type="text"></div>
+        <div><label for="wm-p2" class="wed-plabel">Positie 2</label><input id="wm-p2" list="wm-leden" type="text"></div>
+        <div><label for="wm-p3" class="wed-plabel">Positie 3</label><input id="wm-p3" list="wm-leden" type="text"></div>
+        <div><label for="wm-p4" class="wed-plabel">Positie 4</label><input id="wm-p4" list="wm-leden" type="text"></div>
+        <div><label for="wm-p5" class="wed-plabel">Positie 5</label><input id="wm-p5" list="wm-leden" type="text"></div>
+      </div>
+      <datalist id="wm-leden"></datalist>
+      <datalist id="wm-klasse-opts"></datalist>
+      <datalist id="wm-soort-opts"></datalist>
+      <div class="modal-actie">
+        <button type="button" class="knop annuleer" id="wm-annuleer">Annuleren</button>
+        <button type="button" class="knop-tekst" id="wm-verwijder" hidden>Verwijderen</button>
+        <button type="submit" class="knop" id="wm-opslaan">Opslaan</button>
+      </div>
+      <div class="melding" id="wm-melding" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+</div>
+
 <div class="tip" id="tip" hidden></div>
 
-<script src="data.js?v=20261202t"></script>
-<script src="bezetting.js?v=20261202t"></script>
-<script src="beschikbaarheid.js?v=20261202t"></script>
-<script src="wedstrijden.js?v=20261202t"></script>
-<script src="js/config.js?v=20261202t"></script>
-<script src="js/dashboard.js?v=20261202t"></script>
-<script type="module" src="js/auth.js?v=20261202t"></script>
+<script src="data.js?v=20261202u"></script>
+<script src="bezetting.js?v=20261202u"></script>
+<script src="beschikbaarheid.js?v=20261202u"></script>
+<script src="js/config.js?v=20261202u"></script>
+<script src="js/dashboard.js?v=20261202u"></script>
+<script type="module" src="js/auth.js?v=20261202u"></script>
 </body>
 </html>

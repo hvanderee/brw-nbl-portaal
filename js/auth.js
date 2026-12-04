@@ -17,6 +17,7 @@ function melding(el, tekst, type){ const m = $(el); m.textContent = tekst; m.cla
 let rolHuidig = 'lid';
 let leden = [];
 let verjaardagen = [];
+let wedstrijden = [];
 
 const hash = new URLSearchParams(location.hash.slice(1));
 const flow = hash.get('type');
@@ -36,7 +37,7 @@ function toonTab(naam){
   if(naam === 'nieuws') markeerNieuwsGelezen();
   if(naam === 'uitrukken' && window.NBLDash) window.NBLDash.tekenGrafieken();
   if(naam === 'mijn') laadMijnUitrukken();
-  if(naam === 'wedstrijden') renderWedstrijden();
+  if(naam === 'wedstrijden') laadWedstrijden();
   scrollTo(0,0);
 }
 $$('.tabknop').forEach(b => b.addEventListener('click', () => toonTab(b.dataset.tab)));
@@ -1084,42 +1085,56 @@ function renderVerjaardagen(){
   }).join('');
 }
 
-/* ============ Wedstrijden (archief, statische dataset) ============ */
-let wedInit = false;
-function wedMedaille(e){ return e===1?'🥇':e===2?'🥈':e===3?'🥉':''; }
+/* ============ Wedstrijden (archief uit de database, beheerbaar) ============ */
+function wedEindNum(u){ return /^\d+$/.test(String(u==null?'':u)) ? parseInt(u,10) : null; }
+function wedMedaille(n){ return n===1?'🥇':n===2?'🥈':n===3?'🥉':''; }
+
+async function laadWedstrijden(){
+  try{
+    const { data } = await supabase.from('wedstrijden').select('*').order('datum',{ascending:false, nullsFirst:false});
+    wedstrijden = Array.isArray(data) ? data : [];
+  }catch(e){ wedstrijden = []; }
+  renderWedstrijden();
+}
+
 function renderWedstrijden(){
-  const data = Array.isArray(window.NBL_WEDSTRIJDEN) ? window.NBL_WEDSTRIJDEN : [];
+  const data = wedstrijden;
   const sel = $('#wed-jaar'); const body = $('#wed-body');
   if(!body) return;
-  if(!wedInit){
-    const jaren = [...new Set(data.map(w => (w.datum||'').slice(0,4)).filter(Boolean))].sort().reverse();
-    if(sel){
-      sel.innerHTML = '<option value="">Alle jaren</option>' + jaren.map(j=>`<option value="${j}">${j}</option>`).join('');
-      sel.onchange = () => renderWedstrijden();
-    }
-    const eersten = data.filter(w => w.eind===1).length;
-    const podium  = data.filter(w => typeof w.eind==='number' && w.eind<=3).length;
-    const kpi = $('#wed-kpis');
-    if(kpi) kpi.innerHTML = [
-      ['Wedstrijden', data.length, 'in het archief'],
-      ['1e plaatsen', eersten, 'gewonnen'],
-      ['Podiumplekken', podium, 'top-3'],
-      ['Seizoenen', jaren.length, jaren.length ? `${jaren[jaren.length-1]}–${jaren[0]}` : ''],
-    ].map(k=>`<div class="kaart kpi"><div class="label">${k[0]}</div><div class="waarde">${k[1]}</div><div class="sub">${esc(String(k[2]))}</div></div>`).join('');
-    const bron = $('#wed-bron'); if(bron && jaren.length) bron.textContent = `archief ${jaren[jaren.length-1]}–${jaren[0]}`;
-    wedInit = true;
+  const magBeheer = (rolHuidig === 'beheerder');
+  const tv = $('#wed-toevoegen');
+  if(tv){ tv.hidden = !magBeheer; if(!tv._wired){ tv.onclick = () => openWedForm(null); tv._wired = true; } }
+
+  const jaren = [...new Set(data.map(w => (w.datum||'').slice(0,4)).filter(Boolean))].sort().reverse();
+  const eersten = data.filter(w => String(w.uitslag)==='1').length;
+  const podium  = data.filter(w => { const n=wedEindNum(w.uitslag); return n!==null && n<=3; }).length;
+  const kpi = $('#wed-kpis');
+  if(kpi) kpi.innerHTML = [
+    ['Wedstrijden', data.length, 'in het archief'],
+    ['1e plaatsen', eersten, 'gewonnen'],
+    ['Podiumplekken', podium, 'top-3'],
+    ['Seizoenen', jaren.length, jaren.length ? `${jaren[jaren.length-1]}–${jaren[0]}` : ''],
+  ].map(k=>`<div class="kaart kpi"><div class="label">${k[0]}</div><div class="waarde">${k[1]}</div><div class="sub">${esc(String(k[2]))}</div></div>`).join('');
+  const bron = $('#wed-bron'); if(bron) bron.textContent = jaren.length ? `archief ${jaren[jaren.length-1]}–${jaren[0]}` : '';
+
+  if(sel){
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Alle jaren</option>' + jaren.map(j=>`<option value="${j}">${j}</option>`).join('');
+    if(jaren.includes(cur)) sel.value = cur;
+    if(!sel._wired){ sel.onchange = () => renderWedstrijden(); sel._wired = true; }
   }
   const jaar = sel ? sel.value : '';
   const lijst = jaar ? data.filter(w => (w.datum||'').slice(0,4)===jaar) : data;
   const aant = $('#wed-aantal'); if(aant) aant.textContent = `${lijst.length} wedstrijd${lijst.length===1?'':'en'}`;
-  if(!lijst.length){ body.innerHTML = '<tr><td colspan="6" style="color:var(--slate)">Geen wedstrijden.</td></tr>'; return; }
+  if(!lijst.length){ body.innerHTML = `<tr><td colspan="7" style="color:var(--slate)">Nog geen wedstrijden.</td></tr>`; return; }
   body.innerHTML = lijst.map(w => {
     const dt = w.datum ? new Date(w.datum).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'}) : '';
-    const med = wedMedaille(w.eind);
-    const uitslag = (w.eind===null || w.eind===undefined || w.eind==='') ? '–'
-      : (typeof w.eind==='number' ? `${med?med+' ':''}${w.eind}e` : esc(String(w.eind)));
-    const leden = (w.leden||[]).filter(Boolean);
-    const ploeg = leden.length ? leden.map((n,i)=> i===0 ? `<b>${esc(n)}</b>` : esc(n)).join(', ') : '–';
+    const n = wedEindNum(w.uitslag); const med = wedMedaille(n);
+    const uitslag = (w.uitslag===null || w.uitslag===undefined || w.uitslag==='') ? '–'
+      : (n!==null ? `${med?med+' ':''}${n}e` : esc(String(w.uitslag)));
+    const pl = Array.isArray(w.ploeg) ? w.ploeg.filter(Boolean) : [];
+    const ploeg = pl.length ? pl.map((naam,i)=> i===0 ? `<b>${esc(naam)}</b>` : esc(naam)).join(', ') : '–';
+    const acties = magBeheer ? `<button class="icoon" data-wedit="${w.id}" title="Bewerken / ploeg">✎</button>` : '';
     return `<tr>
       <td style="white-space:nowrap">${esc(dt)}</td>
       <td>${esc(w.plaats||'')}</td>
@@ -1127,9 +1142,73 @@ function renderWedstrijden(){
       <td>${esc(w.soort||'')}</td>
       <td class="r" style="white-space:nowrap">${uitslag}</td>
       <td>${ploeg}</td>
+      <td class="r">${acties}</td>
     </tr>`;
   }).join('');
+  body.querySelectorAll('[data-wedit]').forEach(b => b.onclick = () => openWedForm(Number(b.dataset.wedit)));
 }
+
+/* --- Wedstrijd toevoegen/bewerken (beheerder, schrijft direct via RLS) --- */
+function vulWedDatalists(){
+  const namen = new Set();
+  for(const w of wedstrijden){ if(Array.isArray(w.ploeg)) for(const nm of w.ploeg){ if(nm) namen.add(String(nm)); } }
+  for(const l of leden){ const nm = ledNaam(l); if(nm) namen.add(nm); }
+  const dl = $('#wm-leden'); if(dl) dl.innerHTML = [...namen].sort((a,b)=>a.localeCompare(b)).map(nm=>`<option value="${esc(nm)}">`).join('');
+  const kl = [...new Set(wedstrijden.map(w=>w.klasse).filter(Boolean))].sort();
+  const so = [...new Set(wedstrijden.map(w=>w.soort).filter(Boolean))].sort();
+  const dk = $('#wm-klasse-opts'); if(dk) dk.innerHTML = kl.map(v=>`<option value="${esc(v)}">`).join('');
+  const ds = $('#wm-soort-opts'); if(ds) ds.innerHTML = so.map(v=>`<option value="${esc(v)}">`).join('');
+}
+function openWedForm(id){
+  const w = id ? wedstrijden.find(x => x.id===id) : null;
+  $('#wm-id').value = w ? w.id : '';
+  $('#wm-titel').textContent = w ? 'Wedstrijd bewerken' : 'Wedstrijd toevoegen';
+  $('#wm-datum').value   = w && w.datum ? String(w.datum).slice(0,10) : '';
+  $('#wm-plaats').value  = w ? (w.plaats||'') : '';
+  $('#wm-klasse').value  = w ? (w.klasse||'') : '';
+  $('#wm-soort').value   = w ? (w.soort||'') : '';
+  $('#wm-uitslag').value = w ? (w.uitslag||'') : '';
+  const pl = (w && Array.isArray(w.ploeg)) ? w.ploeg : [];
+  for(let i=0;i<6;i++){ $('#wm-p'+i).value = pl[i] || ''; }
+  vulWedDatalists();
+  $('#wm-verwijder').hidden = !w;
+  melding('#wm-melding','');
+  $('#overlay-wed').hidden = false;
+  $('#wm-datum').focus();
+}
+function sluitWedForm(){ $('#overlay-wed').hidden = true; }
+bind('#wm-annuleer','click', sluitWedForm);
+bind('#overlay-wed','click', e => { if(e.target === $('#overlay-wed')) sluitWedForm(); });
+
+bind('#f-wed','submit', async e => {
+  e.preventDefault();
+  const ploeg = [0,1,2,3,4,5].map(i => { const v=$('#wm-p'+i).value.trim(); return v || null; });
+  const rij = {
+    datum:   $('#wm-datum').value || null,
+    plaats:  $('#wm-plaats').value.trim() || null,
+    klasse:  $('#wm-klasse').value.trim() || null,
+    soort:   $('#wm-soort').value.trim() || null,
+    uitslag: $('#wm-uitslag').value.trim() || null,
+    ploeg, bijgewerkt_op: new Date().toISOString(),
+  };
+  const id = $('#wm-id').value;
+  $('#wm-opslaan').disabled = true; melding('#wm-melding','Opslaan…');
+  let error;
+  if(id){ ({ error } = await supabase.from('wedstrijden').update(rij).eq('id', Number(id))); }
+  else  { ({ error } = await supabase.from('wedstrijden').insert(rij)); }
+  $('#wm-opslaan').disabled = false;
+  if(error){ melding('#wm-melding', vertaalFout(error.message), 'fout'); return; }
+  sluitWedForm();
+  await laadWedstrijden();
+});
+bind('#wm-verwijder','click', async () => {
+  const id = $('#wm-id').value; if(!id) return;
+  const w = wedstrijden.find(x => x.id===Number(id));
+  if(!confirm('Deze wedstrijd definitief verwijderen'+(w&&w.plaats?` (${w.plaats})`:'')+'?')) return;
+  const { error } = await supabase.from('wedstrijden').delete().eq('id', Number(id));
+  if(error){ melding('#wm-melding', vertaalFout(error.message), 'fout'); return; }
+  sluitWedForm(); await laadWedstrijden();
+});
 
 function updateBadge(){
   const n = mededelingen.filter(m => zichtbaarVoorMij(m) && !gelezenSet.has(m.id)).length;

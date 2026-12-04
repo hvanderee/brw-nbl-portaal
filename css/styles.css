@@ -465,6 +465,10 @@ td .em{color:var(--slate);font-size:13px}
 .wed-filter{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .wed-filter label{margin:0;font-size:13px;font-weight:600;color:var(--slate)}
 #wed-body td b{color:var(--ink)}
+.wed-ploeg-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 14px;margin:6px 0 4px}
+@media(min-width:560px){.wed-ploeg-grid{grid-template-columns:repeat(3,1fr)}}
+.wed-plabel{display:block;font-size:12px;font-weight:600;color:var(--slate);margin:0 0 4px}
+#f-wed .wed-ploeg-grid input{height:40px}
 
 /* --- Verjaardagen-widget op Overzicht --- */
 .verj{display:flex;flex-direction:column;gap:6px}
