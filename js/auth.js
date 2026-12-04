@@ -1557,7 +1557,7 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
     const box = el('lk-melding'); if(box){ box.classList.add('leeg'); box.textContent = 'VERBINDEN…'; }
     tekenKlok(); if(!klokTimer) klokTimer = setInterval(tekenKlok, 1000);
     tick(); if(timer) clearInterval(timer); timer = setInterval(tick, 15000);
-    try{ if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }catch(e){}
+    try{ if(document.documentElement.requestFullscreen){ const p = document.documentElement.requestFullscreen(); if(p && p.catch) p.catch(() => {}); } }catch(e){}
   }
   function stop(){
     lk.hidden = true;
