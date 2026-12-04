@@ -415,7 +415,22 @@ td .em{color:var(--slate);font-size:13px}
 .med-afb{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .med-afb-preview{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .med-afb-preview img{max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line);display:block}
-#nieuws-feed .b-afbeelding{display:block;width:100%;max-height:420px;object-fit:cover;border-radius:12px;margin:0 0 12px;border:1px solid var(--line)}
+.med-afb-pdfnaam{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14.5px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:10px 14px}
+/* Bijlage-chip bij een bericht (foto-thumb of pdf) */
+.b-bijlage{display:inline-flex;align-items:center;gap:10px;margin:2px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:8px 12px;cursor:pointer;text-decoration:none;color:var(--ink);max-width:100%;font:inherit}
+.b-bijlage:hover{border-color:var(--red)}
+.b-bijlage.beeld{padding:6px}
+.b-bijlage.beeld img{height:76px;width:auto;max-width:150px;object-fit:cover;border-radius:8px;display:block}
+.b-bijlage .bj-vergroot{font-size:13px;font-weight:600;color:var(--slate);padding-right:6px;white-space:nowrap}
+.b-bijlage.pdf .bj-ic{font-size:22px;line-height:1}
+.b-bijlage .bj-naam{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b-bijlage .bj-open{font-size:12.5px;color:var(--red);font-weight:700;white-space:nowrap}
+/* Lightbox: afbeelding op volledige grootte */
+.overlay-beeld{position:fixed;inset:0;z-index:10000;background:rgba(8,10,14,.92);display:flex;align-items:center;justify-content:center;padding:4vmin}
+.overlay-beeld[hidden]{display:none}
+.overlay-beeld img{max-width:96vw;max-height:92vh;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.beeld-sluit{position:fixed;top:calc(2vmin + env(safe-area-inset-top));right:calc(2vmin + env(safe-area-inset-right));width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:20px;cursor:pointer;display:grid;place-items:center}
+.beeld-sluit:hover{background:rgba(255,255,255,.22)}
 #nieuws-feed .b-voet{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 #nieuws-feed .hart{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;color:var(--slate);cursor:pointer;flex:0 0 auto}
 #nieuws-feed .hart:hover{border-color:#F0B6AD}

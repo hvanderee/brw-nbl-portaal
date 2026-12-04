@@ -551,6 +551,8 @@ Deno.serve(async (req) => {
       belangrijk: m.belangrijk === true,
       gepind: m.gepind === true,
       afbeelding_url: (typeof m.afbeelding_url === "string" && m.afbeelding_url) ? m.afbeelding_url : null,
+      bijlage_type: (typeof m.bijlage_type === "string" && m.bijlage_type) ? m.bijlage_type : null,
+      bijlage_naam: (typeof m.bijlage_naam === "string" && m.bijlage_naam) ? m.bijlage_naam : null,
       bewerkt_op: new Date().toISOString(),
     };
     const id = m.id ? Number(m.id) : null;

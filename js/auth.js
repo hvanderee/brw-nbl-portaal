@@ -889,7 +889,7 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp
 let magNieuws = false, mijnUserId = null, mijnKwals = [];
 let mededelingen = [], gelezenSet = new Set(), nieuwsFilter = 'mij', doelKeuze = new Set();
 let agenda = [];
-let likeCount = {}, likeMijn = new Set(), afbChosen = null;
+let likeCount = {}, likeMijn = new Set(), afbChosen = null, afbType = null, afbNaam = null;
 const KWALLABEL = Object.fromEntries(KWALS.map(([k,l]) => [k,l]));
 const doelLabel = k => k === 'iedereen' ? 'Iedereen' : (KWALLABEL[k] || k);
 
@@ -1015,6 +1015,21 @@ function zichtbaarVoorMij(m){
   return doel.some(k => mijnKwals.includes(k));
 }
 
+/* Bijlage bij een bericht: kleine aanklikbare chip (foto → lightbox, pdf → openen). */
+function bijlageHtml(m){
+  const url = m.afbeelding_url; if(!url) return '';
+  if(m.bijlage_type === 'pdf'){
+    const naam = m.bijlage_naam || 'PDF-bestand';
+    return `<a class="b-bijlage pdf" href="${esc(url)}" target="_blank" rel="noopener"><span class="bj-ic">📄</span><span class="bj-naam">${esc(naam)}</span><span class="bj-open">openen ›</span></a>`;
+  }
+  return `<button type="button" class="b-bijlage beeld" data-beeld="${esc(url)}" title="Vergroten"><img src="${esc(url)}" alt=""><span class="bj-vergroot">🔍 Vergroten</span></button>`;
+}
+function toonBeeld(url){ const o = $('#overlay-beeld'), im = $('#beeld-groot'); if(!o||!im) return; im.src = url; o.hidden = false; }
+function sluitBeeld(){ const o = $('#overlay-beeld'), im = $('#beeld-groot'); if(o) o.hidden = true; if(im) im.removeAttribute('src'); }
+bind('#beeld-sluit','click', sluitBeeld);
+bind('#overlay-beeld','click', e => { if(e.target === $('#overlay-beeld')) sluitBeeld(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape'){ const o=$('#overlay-beeld'); if(o && !o.hidden) sluitBeeld(); } });
+
 function renderNieuws(){
   const feed = $('#nieuws-feed'); if(!feed) return;
   const lijst = mededelingen.filter(m => (nieuwsFilter === 'alles' && magNieuws) ? true : zichtbaarVoorMij(m));
@@ -1034,7 +1049,7 @@ function renderNieuws(){
       </div>
       <div class="b-meta">${esc(dt)}${m.auteur_naam?' · '+esc(m.auteur_naam):''}</div>
       <p class="b-body">${esc(m.inhoud).replace(/\n/g,'<br>')}</p>
-      ${m.afbeelding_url?`<img class="b-afbeelding" src="${esc(m.afbeelding_url)}" alt="">`:''}
+      ${bijlageHtml(m)}
       <div class="b-voet">
         <div class="b-rollen">${chips}</div>
         <button class="hart${likeMijn.has(m.id)?' aan':''}" data-mlike="${m.id}" title="Vind ik leuk" aria-pressed="${likeMijn.has(m.id)}">
@@ -1046,6 +1061,7 @@ function renderNieuws(){
   feed.querySelectorAll('[data-medit]').forEach(b => b.onclick = () => bewerkMed(Number(b.dataset.medit)));
   feed.querySelectorAll('[data-mdel]').forEach(b => b.onclick = () => verwijderMed(Number(b.dataset.mdel)));
   feed.querySelectorAll('[data-mlike]').forEach(b => b.onclick = () => toggleLike(Number(b.dataset.mlike)));
+  feed.querySelectorAll('[data-beeld]').forEach(b => b.onclick = () => toonBeeld(b.dataset.beeld));
   renderOverzichtNieuws();
 }
 
@@ -1553,16 +1569,33 @@ function verkleinAfbeelding(file, maxZijde, kwal){
 }
 function toonAfbPreview(){
   const pv = $('#med-afb-preview'); if(!pv) return;
-  if(afbChosen){ $('#med-afb-img').src = afbChosen; pv.hidden = false; }
-  else { $('#med-afb-img').removeAttribute('src'); pv.hidden = true; }
+  const img = $('#med-afb-img'), pdf = $('#med-afb-pdf');
+  if(afbChosen){
+    pv.hidden = false;
+    if(afbType === 'pdf'){ if(img){ img.hidden = true; img.removeAttribute('src'); } if(pdf){ pdf.hidden = false; pdf.textContent = '📄 ' + (afbNaam || 'PDF'); } }
+    else { if(pdf){ pdf.hidden = true; pdf.textContent = ''; } if(img){ img.hidden = false; img.src = afbChosen; } }
+  } else { pv.hidden = true; if(img) img.removeAttribute('src'); if(pdf){ pdf.hidden = true; pdf.textContent = ''; } }
 }
 bind('#med-afb-kies', 'click', () => $('#med-afb-file').click());
-bind('#med-afb-weg', 'click', () => { afbChosen = null; const f = $('#med-afb-file'); if(f) f.value = ''; toonAfbPreview(); });
+bind('#med-afb-weg', 'click', () => { afbChosen = null; afbType = null; afbNaam = null; const f = $('#med-afb-file'); if(f) f.value = ''; toonAfbPreview(); });
 bind('#med-afb-file', 'change', async e => {
   const f = e.target.files && e.target.files[0]; if(!f) return;
-  melding('#med-status', 'Afbeelding verwerken…');
-  try{ afbChosen = await verkleinAfbeelding(f, 1000, 0.8); toonAfbPreview(); melding('#med-status',''); }
-  catch(err){ melding('#med-status', 'Kon de afbeelding niet laden.', 'fout'); }
+  const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+  try{
+    if(isPdf){
+      if(f.size > 10*1024*1024){ melding('#med-status','Pdf is te groot (max 10 MB).','fout'); return; }
+      melding('#med-status', 'Pdf uploaden…');
+      const pad = `nieuws/${Date.now()}-${f.name.replace(/[^\w.\-]+/g,'_')}`;
+      const { error: upErr } = await supabase.storage.from('bijlagen').upload(pad, f, { contentType:'application/pdf', upsert:false });
+      if(upErr){ melding('#med-status','Pdf uploaden mislukt: '+upErr.message,'fout'); return; }
+      afbChosen = supabase.storage.from('bijlagen').getPublicUrl(pad).data.publicUrl;
+      afbType = 'pdf'; afbNaam = f.name;
+    } else {
+      melding('#med-status', 'Afbeelding verwerken…');
+      afbChosen = await verkleinAfbeelding(f, 1000, 0.8); afbType = 'image'; afbNaam = f.name;
+    }
+    toonAfbPreview(); melding('#med-status','');
+  } catch(err){ melding('#med-status', 'Kon de bijlage niet verwerken.', 'fout'); }
 });
 
 /* --- Beheer: bericht plaatsen / bewerken / verwijderen (in een pop-up) --- */
@@ -1570,7 +1603,7 @@ function resetMedForm(){
   $('#med-id').value = ''; $('#med-titel-in').value = ''; $('#med-inhoud').value = '';
   $('#med-belangrijk').checked = false; $('#med-gepind').checked = false;
   doelKeuze = new Set(['iedereen']); tekenDoelChips();
-  afbChosen = null; const ff = $('#med-afb-file'); if(ff) ff.value = ''; toonAfbPreview();
+  afbChosen = null; afbType = null; afbNaam = null; const ff = $('#med-afb-file'); if(ff) ff.value = ''; toonAfbPreview();
   $('#med-opslaan').textContent = 'Plaatsen';
   melding('#med-status','');
 }
@@ -1597,7 +1630,7 @@ function bewerkMed(id){
   $('#med-belangrijk').checked = !!m.belangrijk;
   $('#med-gepind').checked = !!m.gepind;
   doelKeuze = new Set((m.doelgroep && m.doelgroep.length) ? m.doelgroep : ['iedereen']); tekenDoelChips();
-  afbChosen = m.afbeelding_url || null; toonAfbPreview();
+  afbChosen = m.afbeelding_url || null; afbType = m.bijlage_type || (afbChosen ? 'image' : null); afbNaam = m.bijlage_naam || null; toonAfbPreview();
   $('#med-opslaan').textContent = 'Bijwerken';
   $('#overlay-nieuws').hidden = false;
   $('#med-titel-in').focus();
@@ -1611,7 +1644,7 @@ bind('#f-med', 'submit', async e => {
   const doelgroep = doelKeuze.size ? [...doelKeuze] : ['iedereen'];
   const mededeling = { id: $('#med-id').value || null, titel, inhoud, doelgroep,
     belangrijk: $('#med-belangrijk').checked, gepind: $('#med-gepind').checked,
-    afbeelding_url: afbChosen || null };
+    afbeelding_url: afbChosen || null, bijlage_type: afbChosen ? (afbType || 'image') : null, bijlage_naam: afbNaam || null };
   $('#med-opslaan').disabled = true; melding('#med-status','Opslaan…');
   const { data, error } = await supabase.functions.invoke('ploeg_beheer', { body:{ action:'med_save', mededeling } });
   $('#med-opslaan').disabled = false;
