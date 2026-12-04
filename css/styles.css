@@ -27,7 +27,7 @@ a{color:var(--blue)}
 
 /* ---------- Auth ---------- */
 .auth{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(320px,40%) 1fr;background:var(--white)}
-.a-paneel{background:var(--ink);color:var(--white);display:flex;flex-direction:column;justify-content:space-between;padding:48px 44px;position:relative;overflow:hidden}
+.a-paneel{background:var(--ink);color:var(--white);display:flex;flex-direction:column;justify-content:space-between;padding:calc(48px + env(safe-area-inset-top)) 44px 48px;position:relative;overflow:hidden}
 .a-paneel::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--red)}
 .a-merk{margin:auto 0}
 .a-merk-kop{display:flex;align-items:center;gap:22px;margin-bottom:20px}
@@ -127,7 +127,7 @@ td .em{color:var(--slate);font-size:13px}
 
 @media (max-width:820px){
   .auth{grid-template-columns:1fr;grid-template-rows:auto 1fr}
-  .a-paneel{padding:26px 22px}
+  .a-paneel{padding:calc(26px + env(safe-area-inset-top)) 22px 26px}
   .a-merk{margin:0}.a-merk h1{font-size:28px}.a-merk .logo-tegel{width:68px;height:68px}
   .a-merk-kop{gap:16px;margin-bottom:16px}.a-merk-txt{gap:9px}
   .a-paneel .voet{display:none}
