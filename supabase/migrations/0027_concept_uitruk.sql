@@ -19,6 +19,7 @@ alter table public.uitruk_incidenten
   add column if not exists p2000_incident_id  bigint;
 
 -- Eén concept per P2000-incident (poller gebruikt upsert ... on conflict do nothing).
+-- Gewone unieke index (niet partieel): NULL-waarden gelden als verschillend, dus de bestaande
+-- handmatige rijen (p2000_incident_id IS NULL) blijven toegestaan, en on conflict werkt betrouwbaar.
 create unique index if not exists uitruk_incidenten_p2000_uniek
-  on public.uitruk_incidenten (p2000_incident_id)
-  where p2000_incident_id is not null;
+  on public.uitruk_incidenten (p2000_incident_id);
