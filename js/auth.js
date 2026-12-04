@@ -1141,18 +1141,39 @@ function bouwIcs(it){
   L.push('END:VEVENT','END:VCALENDAR');
   return L.join('\r\n') + '\r\n';
 }
-function zetInAgenda(id){
+async function zetInAgenda(id){
   const it = agenda.find(x => x.id === id); if(!it || it.voorlopig) return;
   const ics = bouwIcs(it);
-  if(isIOS()){
-    window.location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
-  } else {
+  // Android/desktop: open direct Google Agenda met een voor-ingevuld item (betrouwbaar, geen stille download).
+  if(!isIOS()){
+    const p = n => String(n).padStart(2,'0');
+    const s = new Date(it.start_op);
+    const e = it.eind_op ? new Date(it.eind_op) : new Date(s.getTime() + (it.hele_dag?864e5:36e5));
+    const fmt = d => it.hele_dag
+      ? `${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}`
+      : `${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}00Z`;
+    const q = new URLSearchParams({ action:'TEMPLATE', text: it.titel || 'Agendapunt',
+      dates: `${fmt(s)}/${fmt(e)}`, details: it.omschrijving || '', location: it.locatie || '' });
+    const gUrl = 'https://calendar.google.com/calendar/render?' + q.toString();
+    const w = window.open(gUrl, '_blank'); if(!w) window.location.href = gUrl;
+    return;
+  }
+  // iOS: Safari blokkeert navigatie naar een data:-URL. Zet het .ics als echte https-URL in Storage en
+  // open die — Safari toont dan "Voeg toe aan Agenda".
+  try {
+    const blob = new Blob([ics], { type:'text/calendar;charset=utf-8' });
+    const pad = `agenda/${it.id}-${Date.now()}.ics`;
+    const { error } = await supabase.storage.from('bijlagen').upload(pad, blob, { contentType:'text/calendar;charset=utf-8', upsert:false });
+    if(error) throw error;
+    window.location.href = supabase.storage.from('bijlagen').getPublicUrl(pad).data.publicUrl;
+  } catch(err){
+    // Laatste redmiddel: lokale download van het .ics-bestand.
     const blob = new Blob([ics], { type:'text/calendar;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const naam = (it.titel||'agenda').replace(/[^\w\- ]+/g,'').trim().slice(0,40) || 'agenda';
     const a = document.createElement('a'); a.href = url; a.download = naam + '.ics';
     document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
   }
 }
 
