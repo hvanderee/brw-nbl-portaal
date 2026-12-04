@@ -471,6 +471,13 @@ td .em{color:var(--slate);font-size:13px}
 @media(min-width:560px){.wed-ploeg-grid{grid-template-columns:repeat(3,1fr)}}
 .wed-plabel{display:block;font-size:12px;font-weight:600;color:var(--slate);margin:0 0 4px}
 #f-wed .wed-ploeg-grid input{height:40px}
+.wed-top .label{font-size:13px;color:var(--slate);line-height:1.3;margin-bottom:12px}
+.wed-toplijst{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.wed-toplijst li{display:flex;align-items:center;gap:10px;font-size:14px}
+.wed-toplijst .tr{flex:0 0 22px;height:22px;border-radius:6px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--slate)}
+.wed-toplijst .tn{font-weight:600;color:var(--ink)}
+.wed-toplijst .tv{margin-left:auto;color:var(--slate);font-variant-numeric:tabular-nums;text-align:right}
+.wed-toplijst .tv small{font-size:11px}
 
 /* --- Verjaardagen-widget op Overzicht --- */
 .verj{display:flex;flex-direction:column;gap:6px}

@@ -1151,6 +1151,39 @@ function renderWedstrijden(){
   ].map(k=>`<div class="kaart kpi"><div class="label">${k[0]}</div><div class="waarde">${k[1]}</div><div class="sub">${esc(String(k[2]))}</div></div>`).join('');
   const bron = $('#wed-bron'); if(bron) bron.textContent = jaren.length ? `archief ${jaren[jaren.length-1]}–${jaren[0]}` : '';
 
+  // --- Top 3 spelers + meest ingevulde rol ---
+  const ROL_LBL = ['Bevelvoerder','Chauffeur/pompbediener','Nummer 1','Nummer 2','Nummer 3','Nummer 4','Nummer 5','Nummer 6'];
+  const spelers = {};
+  data.forEach(w => {
+    const pl = Array.isArray(w.ploeg) ? w.ploeg : [];
+    pl.forEach((naam, idx) => {
+      const key = naam ? String(naam).trim() : '';
+      if(!key) return;
+      const s = spelers[key] || (spelers[key] = { count:0, rollen:{} });
+      s.count++;
+      s.rollen[idx] = (s.rollen[idx]||0) + 1;
+    });
+  });
+  const topSpelers = Object.entries(spelers)
+    .sort((a,b) => b[1].count - a[1].count || a[0].localeCompare(b[0]))
+    .slice(0,3);
+  const domRol = rollen => {
+    let bi=-1, bc=-1;
+    for(const k in rollen){ if(rollen[k] > bc){ bc = rollen[k]; bi = +k; } }
+    return bi<0 ? null : { label: ROL_LBL[bi] || ('Positie '+bi), aantal: bc };
+  };
+  const tops = $('#wed-tops');
+  if(tops){
+    if(!topSpelers.length){ tops.innerHTML = ''; }
+    else {
+      const lijstWed = topSpelers.map((s,i)=>`<li><span class="tr">${i+1}</span><span class="tn">${esc(s[0])}</span><span class="tv">${s[1].count}</span></li>`).join('');
+      const lijstRol = topSpelers.map((s,i)=>{ const d=domRol(s[1].rollen); return `<li><span class="tr">${i+1}</span><span class="tn">${esc(s[0])}</span><span class="tv">${d?`${esc(d.label)} <small>(${d.aantal}×)</small>`:'–'}</span></li>`; }).join('');
+      tops.innerHTML =
+        `<div class="kaart wed-top"><div class="label">Meeste wedstrijden gespeeld</div><ol class="wed-toplijst">${lijstWed}</ol></div>` +
+        `<div class="kaart wed-top"><div class="label">Meest ingevulde rol</div><ol class="wed-toplijst">${lijstRol}</ol></div>`;
+    }
+  }
+
   if(sel){
     const cur = sel.value;
     sel.innerHTML = '<option value="">Alle jaren</option>' + jaren.map(j=>`<option value="${j}">${j}</option>`).join('');
