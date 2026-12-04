@@ -1147,6 +1147,7 @@ function renderWedstrijden(){
   const eersten = data.filter(w => String(w.uitslag)==='1').length;
   const tweede  = data.filter(w => String(w.uitslag)==='2').length;
   const derde   = data.filter(w => String(w.uitslag)==='3').length;
+  const finales   = data.filter(w => String(w.soort||'').trim().toLowerCase()==='landelijk').length;
   const landelijk = data.filter(w => String(w.soort||'').trim().toLowerCase()==='landelijk' && String(w.uitslag)==='1').length;
   const kpi = $('#wed-kpis');
   if(kpi) kpi.innerHTML = [
@@ -1154,6 +1155,7 @@ function renderWedstrijden(){
     ['1e plaatsen', eersten, 'gewonnen'],
     ['2e plaatsen', tweede, 'zilver'],
     ['3e plaatsen', derde, 'brons'],
+    ['Landelijke finale', finales, 'keer gespeeld'],
     ['Landskampioen', landelijk, 'landelijke titels'],
   ].map(k=>`<div class="kaart kpi"><div class="label">${k[0]}</div><div class="waarde">${k[1]}</div><div class="sub">${esc(String(k[2]))}</div></div>`).join('');
   const bron = $('#wed-bron'); if(bron) bron.textContent = jaren.length ? `archief ${jaren[jaren.length-1]}–${jaren[0]}` : '';

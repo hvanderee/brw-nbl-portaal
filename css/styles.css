@@ -145,7 +145,7 @@ td .em{color:var(--slate);font-size:13px}
 #dash .rooster{display:grid;gap:20px}
 #dash .grafkaart{display:flex;flex-direction:column}
 #dash .grafkaart svg{flex:1 1 220px;min-height:220px;width:100%}
-#dash .r4{grid-template-columns:repeat(4,1fr)} #dash .r5{grid-template-columns:repeat(5,1fr)} #dash .r3{grid-template-columns:repeat(3,1fr)} #dash .r2{grid-template-columns:3fr 2fr} #dash .r2g{grid-template-columns:1fr 1fr}
+#dash .r4{grid-template-columns:repeat(4,1fr)} #dash .r5{grid-template-columns:repeat(5,1fr)} #dash .r6{grid-template-columns:repeat(6,1fr)} #dash .r3{grid-template-columns:repeat(3,1fr)} #dash .r2{grid-template-columns:3fr 2fr} #dash .r2g{grid-template-columns:1fr 1fr}
 #dash .kaart{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:22px 24px}
 #dash .kaart h3{font-family:var(--font-display);font-weight:700;font-size:19px;letter-spacing:.01em}
 #dash .kaart .uitleg{margin:4px 0 20px;font-size:13px;color:var(--slate);line-height:1.5}
@@ -253,9 +253,9 @@ td .em{color:var(--slate);font-size:13px}
 #dash .vensters .pct{color:var(--red-accessible);font-weight:600}
 #dash .geen{font-size:14px;color:var(--slate)} #dash .geen b{color:var(--ink)}
 .tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--white);font-size:12px;font-weight:500;padding:7px 10px;border-radius:6px;z-index:50;white-space:nowrap}
-@media (max-width:1000px){#dash .r4,#dash .r5,#dash .r3{grid-template-columns:repeat(2,1fr)} #dash .r2,#dash .r2g{grid-template-columns:1fr} #dash .status{grid-template-columns:1fr;gap:24px}}
+@media (max-width:1000px){#dash .r4,#dash .r5,#dash .r3{grid-template-columns:repeat(2,1fr)} #dash .r6{grid-template-columns:repeat(3,1fr)} #dash .r2,#dash .r2g{grid-template-columns:1fr} #dash .status{grid-template-columns:1fr;gap:24px}}
 @media (max-width:600px){
-  #dash .functies,#dash .r3{grid-template-columns:1fr;gap:16px} #dash .kpi .waarde{font-size:29px;padding-top:6px}
+  #dash .functies,#dash .r3{grid-template-columns:1fr;gap:16px} #dash .r6{grid-template-columns:repeat(2,1fr)} #dash .kpi .waarde{font-size:29px;padding-top:6px}
   #dash .kpi .sub{min-height:2.8em}
   #dash .kaart.kpi{padding:16px}
   #dash .sk{flex-direction:column;align-items:flex-start;gap:3px}
