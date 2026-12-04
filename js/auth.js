@@ -26,7 +26,7 @@ const inviteCode = new URLSearchParams(location.search).get('u');
 let herstelModus = (flow === 'recovery' || flow === 'invite') || !!inviteCode;
 
 /* ============ TABBLADEN ============ */
-const TABS = ['overzicht','beschikbaarheid','paraatheid','uitrukken','nieuws','mijn'];
+const TABS = ['overzicht','beschikbaarheid','paraatheid','uitrukken','nieuws','mijn','wedstrijden'];
 let tabHuidig = 'overzicht';
 function toonTab(naam){
   tabHuidig = naam;
@@ -36,6 +36,7 @@ function toonTab(naam){
   if(naam === 'nieuws') markeerNieuwsGelezen();
   if(naam === 'uitrukken' && window.NBLDash) window.NBLDash.tekenGrafieken();
   if(naam === 'mijn') laadMijnUitrukken();
+  if(naam === 'wedstrijden') renderWedstrijden();
   scrollTo(0,0);
 }
 $$('.tabknop').forEach(b => b.addEventListener('click', () => toonTab(b.dataset.tab)));
@@ -1080,6 +1081,53 @@ function renderVerjaardagen(){
       <span class="verj-naam">${r.dagen===0?'🎂 ':''}${esc(r.naam)}</span>
       <span class="verj-dat">${esc(rel)}</span>
     </div>`;
+  }).join('');
+}
+
+/* ============ Wedstrijden (archief, statische dataset) ============ */
+let wedInit = false;
+function wedMedaille(e){ return e===1?'🥇':e===2?'🥈':e===3?'🥉':''; }
+function renderWedstrijden(){
+  const data = Array.isArray(window.NBL_WEDSTRIJDEN) ? window.NBL_WEDSTRIJDEN : [];
+  const sel = $('#wed-jaar'); const body = $('#wed-body');
+  if(!body) return;
+  if(!wedInit){
+    const jaren = [...new Set(data.map(w => (w.datum||'').slice(0,4)).filter(Boolean))].sort().reverse();
+    if(sel){
+      sel.innerHTML = '<option value="">Alle jaren</option>' + jaren.map(j=>`<option value="${j}">${j}</option>`).join('');
+      sel.onchange = () => renderWedstrijden();
+    }
+    const eersten = data.filter(w => w.eind===1).length;
+    const podium  = data.filter(w => typeof w.eind==='number' && w.eind<=3).length;
+    const kpi = $('#wed-kpis');
+    if(kpi) kpi.innerHTML = [
+      ['Wedstrijden', data.length, 'in het archief'],
+      ['1e plaatsen', eersten, 'gewonnen'],
+      ['Podiumplekken', podium, 'top-3'],
+      ['Seizoenen', jaren.length, jaren.length ? `${jaren[jaren.length-1]}–${jaren[0]}` : ''],
+    ].map(k=>`<div class="kaart kpi"><div class="label">${k[0]}</div><div class="waarde">${k[1]}</div><div class="sub">${esc(String(k[2]))}</div></div>`).join('');
+    const bron = $('#wed-bron'); if(bron && jaren.length) bron.textContent = `archief ${jaren[jaren.length-1]}–${jaren[0]}`;
+    wedInit = true;
+  }
+  const jaar = sel ? sel.value : '';
+  const lijst = jaar ? data.filter(w => (w.datum||'').slice(0,4)===jaar) : data;
+  const aant = $('#wed-aantal'); if(aant) aant.textContent = `${lijst.length} wedstrijd${lijst.length===1?'':'en'}`;
+  if(!lijst.length){ body.innerHTML = '<tr><td colspan="6" style="color:var(--slate)">Geen wedstrijden.</td></tr>'; return; }
+  body.innerHTML = lijst.map(w => {
+    const dt = w.datum ? new Date(w.datum).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'}) : '';
+    const med = wedMedaille(w.eind);
+    const uitslag = (w.eind===null || w.eind===undefined || w.eind==='') ? '–'
+      : (typeof w.eind==='number' ? `${med?med+' ':''}${w.eind}e` : esc(String(w.eind)));
+    const leden = (w.leden||[]).filter(Boolean);
+    const ploeg = leden.length ? leden.map((n,i)=> i===0 ? `<b>${esc(n)}</b>` : esc(n)).join(', ') : '–';
+    return `<tr>
+      <td style="white-space:nowrap">${esc(dt)}</td>
+      <td>${esc(w.plaats||'')}</td>
+      <td>${esc(w.klasse||'')}</td>
+      <td>${esc(w.soort||'')}</td>
+      <td class="r" style="white-space:nowrap">${uitslag}</td>
+      <td>${ploeg}</td>
+    </tr>`;
   }).join('');
 }
 
