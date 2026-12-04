@@ -499,14 +499,12 @@ td .em{color:var(--slate);font-size:13px}
 .wi-plaats{font-weight:600;color:var(--ink)}
 .wi-uit{margin-left:auto;color:var(--slate);white-space:nowrap}
 .wi-ploeg{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
-/* Lichtkrant-knoppen op de loginpagina (onder de social links) */
-.lk-start{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
-.lk-start-titel{font-size:13px;font-weight:700;color:var(--slate);letter-spacing:.02em}
-.lk-start-knoppen{display:flex;flex-direction:column;gap:8px}
-.lk-start-knoppen .knop-rand{text-align:left}
+/* Lichtkrant-link op de loginpagina (onder de inlog, boven "Onderdeel van") */
+.lk-start{margin:2px 0 14px;display:flex;justify-content:center}
 /* Lichtkrant: volledig scherm, dot-matrix LED-stijl (rood/wit) */
 #lichtkrant{position:fixed;inset:0;z-index:9999;background:#060606;color:#fff;
-  display:flex;flex-direction:column;padding:3vmin 4vmin;overflow:hidden;
+  display:flex;flex-direction:column;overflow:hidden;
+  padding:calc(3vmin + env(safe-area-inset-top)) calc(4vmin + env(safe-area-inset-right)) calc(3vmin + env(safe-area-inset-bottom)) calc(4vmin + env(safe-area-inset-left));
   font-family:"Courier New",ui-monospace,monospace;
   background-image:radial-gradient(rgba(255,255,255,.045) 1px, transparent 1.4px);background-size:6px 6px}
 #lichtkrant[hidden]{display:none}
@@ -529,7 +527,7 @@ td .em{color:var(--slate);font-size:13px}
 .lk-melding .lk-prio{display:block;font-size:3.2vmin;color:#fff;margin-bottom:1.6vmin;letter-spacing:.1em;text-shadow:none}
 .lk-voet{display:flex;flex-direction:column;align-items:center;gap:.6vmin;color:#cfd6db;font-size:3vmin;letter-spacing:.12em;padding-top:1vmin;min-height:4vmin}
 .lk-voet .lk-info{font-size:1.8vmin;color:#7a8187;letter-spacing:.05em}
-.lk-sluit{position:fixed;top:2.2vmin;right:2.2vmin;width:5vmin;height:5vmin;min-width:36px;min-height:36px;
+.lk-sluit{position:fixed;top:calc(2.2vmin + env(safe-area-inset-top));right:calc(2.2vmin + env(safe-area-inset-right));width:5vmin;height:5vmin;min-width:36px;min-height:36px;
   background:rgba(255,255,255,.06);border:1px solid #4a4a4a;color:#cfd6db;border-radius:50%;font-size:2.4vmin;cursor:pointer;display:grid;place-items:center;z-index:2}
 .lk-sluit:hover{color:#fff;border-color:#ff3d2e}
 
