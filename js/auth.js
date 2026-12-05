@@ -1392,11 +1392,11 @@ async function saveReservering(e){
   if(!doel){ $('#res-melding').textContent='Vul in waarvoor je reserveert.'; return; }
   if(!heledag && start && eind && eind<=start){ $('#res-melding').textContent='De eindtijd moet na de begintijd liggen.'; return; }
   if(!$('#res-akkoord').checked){ $('#res-melding').textContent='Zet een vinkje dat je akkoord gaat met het reglement.'; return; }
-  // Dubbele boeking: waarschuwen, en pas bij tweede klik toch vastleggen.
-  if(resOverlap(datum, start, eind, heledag, id) && !resConflictOk){
-    const bez = bezetOpDag(datum).map(x=>`${x.titel} — ${x.hele_dag?'hele dag':x.start+(x.eind?'–'+x.eind:'')}`).join('; ');
-    $('#res-melding').innerHTML = `⚠️ De kazerne is dan al bezet (${esc(bez)}). Klik nogmaals op <b>Reserveren</b> om tóch vast te leggen.`;
-    resConflictOk = true; return;
+  // Overlap is niet toegestaan: hard blokkeren (geen dubbele boeking).
+  if(resOverlap(datum, start, eind, heledag, id)){
+    const bez = bezetOpDag(datum).filter(x=> !(x.bron==='res' && x.id===id)).map(x=>`${x.titel} — ${x.hele_dag?'hele dag':x.start+(x.eind?'–'+x.eind:'')}`).join('; ');
+    $('#res-melding').innerHTML = `⚠️ De kazerne is dan al bezet (${esc(bez)}). Kies een andere datum of tijd.`;
+    return;
   }
   const rij = { datum, hele_dag:heledag, start_tijd:start, eind_tijd:eind, doel, opmerking:opm };
   $('#res-melding').textContent = 'Opslaan…';
