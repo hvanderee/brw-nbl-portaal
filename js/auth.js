@@ -382,8 +382,29 @@ function accountCel(l){
   return `<span class="dim">…</span>`;
 }
 
+function renderLedenStatus(){
+  const box = $('#leden-status'); if(!box) return;
+  if(!accountStatus || !Object.keys(accountStatus).length){ box.innerHTML = ''; return; } // nog niet geladen
+  const g = { actief:[], uitgenodigd:[], geen:[], geenmail:[] };
+  leden.filter(l => l.actief !== false).forEach(l => {
+    if(!l.email){ g.geenmail.push(l); return; }
+    const s = accountStatus[l.id];
+    if(s === 'actief') g.actief.push(l);
+    else if(s === 'uitgenodigd') g.uitgenodigd.push(l);
+    else g.geen.push(l);
+  });
+  const nm = l => esc(l.naam || l.voornaam || '');
+  const kaart = (titel, kleur, arr, hint) => `<div class="ls-kaart ${kleur}"><div class="ls-kop"><span class="ls-n">${arr.length}</span><span class="ls-t">${titel}</span></div><div class="ls-hint">${hint}</div>${arr.length?`<div class="ls-namen">${arr.map(nm).join(', ')}</div>`:'<div class="ls-leeg">—</div>'}</div>`;
+  box.innerHTML = `<div class="leden-status-grid">
+    ${kaart('Actief', 'groen', g.actief, 'ingelogd geweest')}
+    ${kaart('Uitgenodigd', 'amber', g.uitgenodigd, 'uitnodiging verstuurd, nog niet ingelogd')}
+    ${kaart('Nog niet uitgenodigd', 'rood', g.geen, 'nog geen account of uitnodiging')}
+    ${g.geenmail.length ? kaart('Geen e-mailadres', 'grijs', g.geenmail, 'kan nog niet uitgenodigd worden') : ''}
+  </div>`;
+}
 function renderLeden(){
   $('#leden-telt').textContent = leden.length + ' leden';
+  renderLedenStatus();
   const body = $('#leden-body');
   if(!leden.length){ body.innerHTML = '<tr><td colspan="5" style="color:var(--slate)">Nog geen leden. Voeg er een toe met “+ Nieuw lid”.</td></tr>'; return; }
   body.innerHTML = leden.map(l => {

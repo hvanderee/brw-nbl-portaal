@@ -686,6 +686,20 @@ details.oef-rij[open]>summary .oef-chev{transform:rotate(90deg)}
 .oef-plat-top{display:flex;align-items:center;gap:10px}
 .oef-plat .oef-acties{margin-left:auto;margin-top:0}
 .oef-reden{font-size:13px;color:var(--slate);margin-top:6px;overflow-wrap:anywhere}
+
+/* --- Ledenbeheer: gebruikersstatus-overzicht --- */
+.leden-status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 16px}
+.ls-kaart{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--white)}
+.ls-kaart.groen{border-left:4px solid var(--groen)}
+.ls-kaart.amber{border-left:4px solid #E0A23C}
+.ls-kaart.rood{border-left:4px solid var(--red)}
+.ls-kaart.grijs{border-left:4px solid var(--dim)}
+.ls-kop{display:flex;align-items:baseline;gap:8px}
+.ls-n{font-size:22px;font-weight:800;color:var(--ink)}
+.ls-t{font-size:14px;font-weight:700;color:var(--ink)}
+.ls-hint{font-size:12px;color:var(--slate);margin:2px 0 6px}
+.ls-namen{font-size:13px;color:var(--ink);line-height:1.5;overflow-wrap:anywhere}
+.ls-leeg{color:var(--slate)}
 .oef-inzet{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
 .oef-rij .oef-inzet:first-of-type{border-top:0;padding-top:0;margin-top:0}
 .oef-inzet-kop{font-size:12px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}
