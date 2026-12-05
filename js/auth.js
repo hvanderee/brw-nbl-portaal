@@ -1441,6 +1441,9 @@ function oefEligible(rol){
   });
 }
 function oefDatumKlein(d){ const x=new Date(d+'T00:00:00'); return `${x.getDate()}-${x.getMonth()+1}-${String(x.getFullYear()).slice(-2)}`; }
+function oefNatRol(f){ return f==='bv'?'bevelvoerder':f==='cp'?'chauffeur':'manschap'; }       // natuurlijke rol van een plek
+function oefRolKort(r){ return r==='bevelvoerder'?'bevelvoerder':r==='chauffeur'?'pompbediener':'manschap'; }
+function oefFunctieVan(i){ return i.rol==='bevelvoerder'?'bv':i.rol==='chauffeur'?'cp':String(i.positie); } // fallback voor oude regels
 // Per rol en per lid: laatste inzet-datum én punten (1 punt per oefening waarin het lid die rol deed;
 // twee inzetten op dezelfde avond = 1 punt).
 function oefStats(){
@@ -1500,9 +1503,11 @@ function renderOefeningen(){
       const nums=[...new Set(inds.map(i=>i.inzet))].sort();
       const n=nums.length||1; tag=`<span class="oef-tag">${n} inzet${n>1?'ten':''}</span>`;
       body=(nums.length?nums:[1]).map(nz=>{
-        const nm=(rol,pos)=>{ const x=inds.find(i=>i.inzet===nz && i.rol===rol && (pos==null||i.positie===pos)); return x?esc(oefNaam(x.lid_id)):'—'; };
-        const regels=[['Bevelvoerder','bevelvoerder',null],['Chauffeur/pompbediener','chauffeur',null],['Nr. 1','manschap',1],['Nr. 2','manschap',2],['Nr. 3','manschap',3],['Nr. 4','manschap',4]]
-          .map(([lab,rol,pos])=>`<div class="oef-pos"><span class="oef-pos-lab">${lab}</span><span class="oef-pos-nm">${nm(rol,pos)}</span></div>`).join('');
+        const cel=(f)=>{ const x=inds.find(i=>i.inzet===nz && (i.functie? i.functie===f : oefFunctieVan(i)===f)); if(!x) return '—';
+          const nat=oefNatRol(f); const extra = (x.rol && x.rol!==nat)?` <span class="oef-telt">(telt als ${oefRolKort(x.rol)})</span>`:'';
+          return esc(oefNaam(x.lid_id))+extra; };
+        const regels=[['Bevelvoerder','bv'],['Chauffeur/pompbediener','cp'],['Nr. 1','1'],['Nr. 2','2'],['Nr. 3','3'],['Nr. 4','4']]
+          .map(([lab,f])=>`<div class="oef-pos"><span class="oef-pos-lab">${lab}</span><span class="oef-pos-nm">${cel(f)}</span></div>`).join('');
         return `<div class="oef-inzet">${nums.length>1?`<div class="oef-inzet-kop">Inzet ${nz}</div>`:''}${regels}</div>`;
       }).join('');
     }
@@ -1511,25 +1516,46 @@ function renderOefeningen(){
   hist.querySelectorAll('[data-oefedit]').forEach(b=>b.onclick=(e)=>{ e.preventDefault(); e.stopPropagation(); openOefForm(Number(b.dataset.oefedit)); });
   hist.querySelectorAll('[data-oefdel]').forEach(b=>b.onclick=(e)=>{ e.preventDefault(); e.stopPropagation(); verwijderOefening(Number(b.dataset.oefdel)); });
 }
+// Dropdown voor manschap-plekken: alleen gekwalificeerde leden, op beurtvolgorde.
 function oefSelectOpties(rol,gekozen){
   return ['<option value="">— kies —</option>'].concat(oefBeurt(rol).map(x=>`<option value="${x.l.id}"${String(gekozen)===String(x.l.id)?' selected':''}>${esc(oefNaam(x.l.id))} · ${x.punten}p${x.datum?' · '+oefDatumKlein(x.datum):' · nog nooit'}</option>`)).join('');
+}
+// Dropdown voor bevelvoerder/chauffeur: gekwalificeerden op beurtvolgorde eerst, daaronder de rest
+// (voor invallers/leden in opleiding).
+function oefSelectAlle(natRol,gekozen){
+  const beurt=oefBeurt(natRol); const inB=new Set(beurt.map(x=>String(x.l.id)));
+  let h='<option value="">— kies —</option>';
+  h+=beurt.map(x=>`<option value="${x.l.id}"${String(gekozen)===String(x.l.id)?' selected':''}>${esc(oefNaam(x.l.id))} · ${x.punten}p${x.datum?' · '+oefDatumKlein(x.datum):' · nog nooit'}</option>`).join('');
+  const rest=oefLeden.filter(l=>!inB.has(String(l.id))).sort((a,b)=>(a.volgorde||0)-(b.volgorde||0));
+  if(rest.length){ h+='<option value="" disabled>── overig (invaller/opleiding) ──</option>'; h+=rest.map(l=>`<option value="${l.id}"${String(gekozen)===String(l.id)?' selected':''}>${esc(oefNaam(l.id))}</option>`).join(''); }
+  return h;
+}
+function oefTeltOpties(slot,gekozen){
+  const opties = slot==='bv'
+    ? [['bevelvoerder','telt als bevelvoerder'],['chauffeur','telt als pompbediener'],['manschap','telt als manschap']]
+    : [['chauffeur','telt als pompbediener'],['manschap','telt als manschap']];
+  const def = slot==='bv'?'bevelvoerder':'chauffeur'; const g=gekozen||def;
+  return opties.map(([v,l])=>`<option value="${v}"${v===g?' selected':''}>${l}</option>`).join('');
 }
 function oefInzetBlok(nz,d){
   d=d||{};
   return `<div class="oef-inzetvak" data-inzet="${nz}">
     <div class="oef-inzet-titel">Inzet ${nz}</div>
-    <label>Bevelvoerder</label><select data-rol="bevelvoerder">${oefSelectOpties('bevelvoerder',d.bevelvoerder)}</select>
-    <label>Chauffeur/pompbediener</label><select data-rol="chauffeur">${oefSelectOpties('chauffeur',d.chauffeur)}</select>
-    <label>Nr. 1</label><select data-rol="manschap" data-pos="1">${oefSelectOpties('manschap',d.m1)}</select>
-    <label>Nr. 2</label><select data-rol="manschap" data-pos="2">${oefSelectOpties('manschap',d.m2)}</select>
-    <label>Nr. 3</label><select data-rol="manschap" data-pos="3">${oefSelectOpties('manschap',d.m3)}</select>
-    <label>Nr. 4</label><select data-rol="manschap" data-pos="4">${oefSelectOpties('manschap',d.m4)}</select>
+    <label>Bevelvoerder</label>
+    <div class="oef-slot"><select data-functie="bv">${oefSelectAlle('bevelvoerder',d.bv)}</select><select class="oef-teltsel" data-teltfor="bv">${oefTeltOpties('bv',d.bvRol)}</select></div>
+    <label>Chauffeur/pompbediener</label>
+    <div class="oef-slot"><select data-functie="cp">${oefSelectAlle('chauffeur',d.cp)}</select><select class="oef-teltsel" data-teltfor="cp">${oefTeltOpties('cp',d.cpRol)}</select></div>
+    <label>Nr. 1</label><select data-functie="1">${oefSelectOpties('manschap',d.m1)}</select>
+    <label>Nr. 2</label><select data-functie="2">${oefSelectOpties('manschap',d.m2)}</select>
+    <label>Nr. 3</label><select data-functie="3">${oefSelectOpties('manschap',d.m3)}</select>
+    <label>Nr. 4</label><select data-functie="4">${oefSelectOpties('manschap',d.m4)}</select>
   </div>`;
 }
 function oefLeesInzetten(){
   return [...document.querySelectorAll('#oef-inzetten .oef-inzetvak')].map(vak=>{
-    const g=(rol,pos)=>{ const s=[...vak.querySelectorAll('select')].find(s=>s.dataset.rol===rol && (pos==null||s.dataset.pos===String(pos))); return s?s.value:''; };
-    return { bevelvoerder:g('bevelvoerder'), chauffeur:g('chauffeur'), m1:g('manschap',1), m2:g('manschap',2), m3:g('manschap',3), m4:g('manschap',4) };
+    const pv=f=>{ const s=[...vak.querySelectorAll('select[data-functie]')].find(s=>s.dataset.functie===f); return s?s.value:''; };
+    const tv=f=>{ const s=[...vak.querySelectorAll('select[data-teltfor]')].find(s=>s.dataset.teltfor===f); return s?s.value:''; };
+    return { bv:pv('bv'), bvRol:tv('bv')||'bevelvoerder', cp:pv('cp'), cpRol:tv('cp')||'chauffeur', m1:pv('1'), m2:pv('2'), m3:pv('3'), m4:pv('4') };
   });
 }
 function oefVormHuidig(){ const r=[...$$('input[name="oef-vorm"]')].find(x=>x.checked); return r?r.value:'inzet'; }
@@ -1548,8 +1574,9 @@ function openOefForm(id){
   let inzetData=[null];
   if(o && o.vorm==='inzet'){
     const inds=oefIndeling.filter(i=>i.oefening_id===o.id); const nums=[...new Set(inds.map(i=>i.inzet))].sort();
-    inzetData=(nums.length?nums:[1]).map(nz=>{ const g=(rol,pos)=>{ const x=inds.find(i=>i.inzet===nz && i.rol===rol && (pos==null||i.positie===pos)); return x?x.lid_id:''; };
-      return { bevelvoerder:g('bevelvoerder'), chauffeur:g('chauffeur'), m1:g('manschap',1), m2:g('manschap',2), m3:g('manschap',3), m4:g('manschap',4) }; });
+    inzetData=(nums.length?nums:[1]).map(nz=>{ const gf=f=>{ const x=inds.find(i=>i.inzet===nz && (i.functie?i.functie===f:oefFunctieVan(i)===f)); return x?{lid:x.lid_id,rol:x.rol}:{lid:'',rol:''}; };
+      const bv=gf('bv'),cp=gf('cp');
+      return { bv:bv.lid, bvRol:bv.rol||'bevelvoerder', cp:cp.lid, cpRol:cp.rol||'chauffeur', m1:gf('1').lid, m2:gf('2').lid, m3:gf('3').lid, m4:gf('4').lid }; });
   }
   oefInzetAantal=inzetData.length; $('#oef-aantal').value=String(oefInzetAantal);
   $('#oef-inzetten').innerHTML = inzetData.map((d,i)=>oefInzetBlok(i+1,d)).join('');
@@ -1564,9 +1591,9 @@ async function saveOefening(e){
   let rows=[];
   if(vorm==='inzet'){
     oefLeesInzetten().forEach((d,idx)=>{ const nz=idx+1;
-      if(d.bevelvoerder) rows.push({inzet:nz,rol:'bevelvoerder',positie:null,lid_id:Number(d.bevelvoerder)});
-      if(d.chauffeur) rows.push({inzet:nz,rol:'chauffeur',positie:null,lid_id:Number(d.chauffeur)});
-      [d.m1,d.m2,d.m3,d.m4].forEach((v,pi)=>{ if(v) rows.push({inzet:nz,rol:'manschap',positie:pi+1,lid_id:Number(v)}); });
+      if(d.bv) rows.push({inzet:nz,functie:'bv',rol:d.bvRol||'bevelvoerder',positie:null,lid_id:Number(d.bv)});
+      if(d.cp) rows.push({inzet:nz,functie:'cp',rol:d.cpRol||'chauffeur',positie:null,lid_id:Number(d.cp)});
+      [d.m1,d.m2,d.m3,d.m4].forEach((v,pi)=>{ if(v) rows.push({inzet:nz,functie:String(pi+1),rol:'manschap',positie:pi+1,lid_id:Number(v)}); });
     });
     if(!rows.length){ $('#oef-melding').textContent='Vul minstens één rol in, of kies “Elementair”.'; return; }
   }

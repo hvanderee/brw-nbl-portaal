@@ -689,6 +689,10 @@ details.oef-rij[open]>summary .oef-chev{transform:rotate(90deg)}
 .oef-opm{font-size:13px;color:var(--slate);margin-top:8px}
 .oef-inzetvak{border:1px solid var(--line);border-radius:10px;padding:10px 14px 14px;margin-top:12px}
 .oef-inzet-titel{font-weight:700;font-size:14px;color:var(--ink);margin:2px 0 2px}
+.oef-slot{display:flex;gap:8px;align-items:center}
+.oef-slot select[data-functie]{flex:1 1 auto;min-width:0}
+.oef-teltsel{flex:0 0 auto;width:auto;max-width:48%;height:48px;font-size:13px;color:var(--slate)}
+.oef-telt{color:var(--red-accessible);font-size:12px;font-weight:600;white-space:nowrap}
 .radio{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:500;color:var(--ink);cursor:pointer;margin-top:8px}
 @media (max-width:560px){
   .kaz-grid{gap:4px}
