@@ -1428,7 +1428,7 @@ async function verwijderReservering(id){
 
 /* ============ Oefeningen: ploegindeling & beurtvolgorde ============ */
 let oefeningen = [], oefIndeling = [], oefLeden = [], magOefen = false, oefInzetAantal = 1;
-const OEF_ROL = [['bevelvoerder','Bevelvoerder'],['chauffeur','Chauffeur/pompbediener'],['manschap','Manschap (Nr. 1–4)']];
+const OEF_ROL = [['bevelvoerder','Bevelvoerder'],['chauffeur','Chauffeur/pompbediener'],['manschap','Manschap']];
 function oefNaam(id){ const l = oefLeden.find(x=>String(x.id)===String(id)); return l ? (l.naam || l.voornaam || ('Lid '+id)) : ('Lid '+id); }
 function oefDatumLang(d){ const x=new Date(d+'T00:00:00'); return `${KAZ_DAG[x.getDay()]} ${x.getDate()} ${AG_MND[x.getMonth()+1]} ${x.getFullYear()}`; }
 function oefDatumKort(d){ const x=new Date(d+'T00:00:00'); return `${x.getDate()} ${MAAND_KORT[x.getMonth()+1]} ${x.getFullYear()}`; }
@@ -1440,16 +1440,27 @@ function oefEligible(rol){
     return false;
   });
 }
-function oefLaatst(){
+function oefDatumKlein(d){ const x=new Date(d+'T00:00:00'); return `${x.getDate()}-${x.getMonth()+1}-${String(x.getFullYear()).slice(-2)}`; }
+// Per rol en per lid: laatste inzet-datum én punten (1 punt per oefening waarin het lid die rol deed;
+// twee inzetten op dezelfde avond = 1 punt).
+function oefStats(){
   const dv={}; oefeningen.forEach(o=> dv[o.id]=o.datum);
-  const m={ bevelvoerder:{}, chauffeur:{}, manschap:{} };
-  oefIndeling.forEach(i=>{ const d=dv[i.oefening_id], t=m[i.rol]; if(!d||!t) return; if(!t[i.lid_id] || d>t[i.lid_id]) t[i.lid_id]=d; });
-  return m;
+  const laatst={bevelvoerder:{},chauffeur:{},manschap:{}};
+  const gezien={bevelvoerder:{},chauffeur:{},manschap:{}};
+  oefIndeling.forEach(i=>{ const d=dv[i.oefening_id], t=laatst[i.rol]; if(!d||!t) return;
+    if(!t[i.lid_id] || d>t[i.lid_id]) t[i.lid_id]=d;
+    const g=gezien[i.rol]; (g[i.lid_id]=g[i.lid_id]||new Set()).add(i.oefening_id);
+  });
+  const punten={bevelvoerder:{},chauffeur:{},manschap:{}};
+  for(const rol of ['bevelvoerder','chauffeur','manschap']) for(const lid in gezien[rol]) punten[rol][lid]=gezien[rol][lid].size;
+  return {laatst,punten};
 }
+// Aan de beurt: minste punten eerst (eerlijk), dan wie het langst geleden (of nog nooit) de rol deed.
 function oefBeurt(rol){
-  const laatst=(oefLaatst()[rol])||{};
-  return oefEligible(rol).map(l=>({l, datum: laatst[l.id]||null}))
+  const {laatst,punten}=oefStats(); const L=laatst[rol]||{}, P=punten[rol]||{};
+  return oefEligible(rol).map(l=>({l, datum:L[l.id]||null, punten:P[l.id]||0}))
     .sort((a,b)=>{
+      if(a.punten!==b.punten) return a.punten-b.punten;
       if(a.datum===b.datum) return (a.l.volgorde||0)-(b.l.volgorde||0);
       if(!a.datum) return -1; if(!b.datum) return 1;
       return a.datum<b.datum?-1:1;
@@ -1473,20 +1484,21 @@ function renderOefeningen(){
     bk.innerHTML = OEF_ROL.map(([rol,lab])=>{
       const lijst=oefBeurt(rol);
       if(!lijst.length) return `<div class="oef-kaart"><h3>${lab}</h3><div class="oef-leeg">Geen gekwalificeerde leden.</div></div>`;
-      const items=lijst.map((x,i)=>`<li class="${i===0?'nu':''}"><span class="oef-rang">${i+1}</span><span class="oef-nm">${esc(oefNaam(x.l.id))}</span><span class="oef-dt">${x.datum?('laatst '+oefDatumKort(x.datum)):'nog nooit'}</span></li>`).join('');
-      return `<div class="oef-kaart"><h3>${lab}</h3><ol class="oef-rangorde">${items}</ol></div>`;
+      const rijen=lijst.map((x,i)=>`<tr class="${i===0?'nu':''}"><td class="oef-r">${i+1}</td><td class="oef-n">${esc(oefNaam(x.l.id))}</td><td class="oef-l">${x.datum?oefDatumKlein(x.datum):'—'}</td><td class="oef-p">${x.punten}</td></tr>`).join('');
+      return `<div class="oef-kaart"><h3>${lab}</h3><table class="oef-tabel"><thead><tr><th class="oef-r">#</th><th>Naam</th><th class="oef-l">Laatste</th><th class="oef-p">Pnt</th></tr></thead><tbody>${rijen}</tbody></table></div>`;
     }).join('');
   }
   const tk=$('#oef-toevoegen'); if(tk) tk.hidden = !magOefen;
   const hist=$('#oef-historie'); if(!hist) return;
   if(!oefeningen.length){ hist.innerHTML='<div class="kaart" style="color:var(--slate)">Nog geen oefenavonden vastgelegd.</div>'; return; }
   hist.innerHTML = oefeningen.map(o=>{
-    const beheer = magOefen ? `<span class="oef-acties"><button class="icoon" data-oefedit="${o.id}" title="Bewerken">✎</button><button class="icoon" data-oefdel="${o.id}" title="Verwijderen">🗑</button></span>` : '';
-    let body;
-    if(o.vorm==='elementair'){ body='<div class="oef-elem">Elementair geoefend — geen ploegindeling.</div>'; }
+    const beheer = magOefen ? `<div class="oef-acties"><button class="icoon" data-oefedit="${o.id}" title="Bewerken">✎ Bewerken</button><button class="icoon" data-oefdel="${o.id}" title="Verwijderen">🗑 Verwijderen</button></div>` : '';
+    let body, tag;
+    if(o.vorm==='elementair'){ body='<div class="oef-elem">Elementair geoefend — geen ploegindeling.</div>'; tag='<span class="oef-tag">elementair</span>'; }
     else{
       const inds=oefIndeling.filter(i=>i.oefening_id===o.id);
       const nums=[...new Set(inds.map(i=>i.inzet))].sort();
+      const n=nums.length||1; tag=`<span class="oef-tag">${n} inzet${n>1?'ten':''}</span>`;
       body=(nums.length?nums:[1]).map(nz=>{
         const nm=(rol,pos)=>{ const x=inds.find(i=>i.inzet===nz && i.rol===rol && (pos==null||i.positie===pos)); return x?esc(oefNaam(x.lid_id)):'—'; };
         const regels=[['Bevelvoerder','bevelvoerder',null],['Chauffeur/pompbediener','chauffeur',null],['Nr. 1','manschap',1],['Nr. 2','manschap',2],['Nr. 3','manschap',3],['Nr. 4','manschap',4]]
@@ -1494,13 +1506,13 @@ function renderOefeningen(){
         return `<div class="oef-inzet">${nums.length>1?`<div class="oef-inzet-kop">Inzet ${nz}</div>`:''}${regels}</div>`;
       }).join('');
     }
-    return `<div class="oef-rij"><div class="oef-rij-kop"><span class="oef-datum">${esc(oefDatumLang(o.datum))}</span>${o.vorm==='elementair'?'<span class="oef-tag">elementair</span>':''}${beheer}</div>${body}${o.opmerking?`<div class="oef-opm">${esc(o.opmerking)}</div>`:''}</div>`;
+    return `<details class="oef-rij"><summary><span class="oef-datum">${esc(oefDatumLang(o.datum))}</span>${tag}<span class="oef-chev">›</span></summary><div class="oef-body">${body}${o.opmerking?`<div class="oef-opm">${esc(o.opmerking)}</div>`:''}${beheer}</div></details>`;
   }).join('');
-  hist.querySelectorAll('[data-oefedit]').forEach(b=>b.onclick=()=>openOefForm(Number(b.dataset.oefedit)));
-  hist.querySelectorAll('[data-oefdel]').forEach(b=>b.onclick=()=>verwijderOefening(Number(b.dataset.oefdel)));
+  hist.querySelectorAll('[data-oefedit]').forEach(b=>b.onclick=(e)=>{ e.preventDefault(); e.stopPropagation(); openOefForm(Number(b.dataset.oefedit)); });
+  hist.querySelectorAll('[data-oefdel]').forEach(b=>b.onclick=(e)=>{ e.preventDefault(); e.stopPropagation(); verwijderOefening(Number(b.dataset.oefdel)); });
 }
 function oefSelectOpties(rol,gekozen){
-  return ['<option value="">— kies —</option>'].concat(oefBeurt(rol).map(x=>`<option value="${x.l.id}"${String(gekozen)===String(x.l.id)?' selected':''}>${esc(oefNaam(x.l.id))}${x.datum?'':' (nog nooit)'}</option>`)).join('');
+  return ['<option value="">— kies —</option>'].concat(oefBeurt(rol).map(x=>`<option value="${x.l.id}"${String(gekozen)===String(x.l.id)?' selected':''}>${esc(oefNaam(x.l.id))} · ${x.punten}p${x.datum?' · '+oefDatumKlein(x.datum):' · nog nooit'}</option>`)).join('');
 }
 function oefInzetBlok(nz,d){
   d=d||{};
