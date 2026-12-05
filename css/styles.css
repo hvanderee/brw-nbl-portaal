@@ -653,6 +653,7 @@ td .em{color:var(--slate);font-size:13px}
 .reg-lijst li{margin:2px 0}
 
 /* --- Oefenen: beurtvolgorde + ploegindeling --- */
+#oef-historie{margin-top:14px}
 .oef-beurt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 @media(max-width:700px){.oef-beurt-grid{grid-template-columns:1fr}}
 .oef-kaart{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:16px}
