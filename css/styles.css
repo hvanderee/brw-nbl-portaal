@@ -656,18 +656,20 @@ td .em{color:var(--slate);font-size:13px}
 .oef-beurt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 @media(max-width:700px){.oef-beurt-grid{grid-template-columns:1fr}}
 .oef-kaart{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:16px}
-.oef-kaart h3{font-size:15px;margin:0 0 8px;color:var(--ink)}
+.oef-kaart h3{font-size:15px;margin:0 0 14px;color:var(--ink)}
 .oef-tabel{width:100%;border-collapse:collapse;font-size:14px}
-.oef-tabel th{text-align:left;font-size:11px;font-weight:600;color:var(--slate);text-transform:uppercase;letter-spacing:.03em;padding:4px 6px;border-bottom:1px solid var(--line)}
-.oef-tabel td{padding:6px;border-bottom:1px solid var(--line)}
+.oef-tabel th{text-align:left;font-size:11px;font-weight:600;color:var(--slate);text-transform:uppercase;letter-spacing:.03em;padding:6px 8px;border-bottom:1px solid var(--line)}
+.oef-tabel td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .oef-tabel tr:last-child td{border-bottom:0}
-.oef-tabel .oef-r{width:26px;color:var(--slate);text-align:center}
-.oef-tabel .oef-l{white-space:nowrap;color:var(--slate);font-size:13px}
-.oef-tabel .oef-p{width:40px;text-align:right;font-weight:700;color:var(--ink)}
+.oef-tabel th.oef-r,.oef-tabel td.oef-r{width:34px;text-align:center;padding-left:0;padding-right:0}
+.oef-rnr{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;background:var(--surface);color:var(--slate);font-size:12px;font-weight:700}
+.oef-tabel tr.nu .oef-rnr{background:var(--red);color:#fff}
+.oef-tabel th.oef-l,.oef-tabel td.oef-l{white-space:nowrap;color:var(--slate);font-size:13px;text-align:right}
+.oef-tabel th.oef-p,.oef-tabel td.oef-p{width:44px;text-align:right;font-weight:700;color:var(--ink)}
 .oef-tabel td.oef-n{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
 .oef-tabel tr.nu td{background:#FBF4F2}
-.oef-tabel tr.nu td.oef-r{color:#fff;font-weight:700}
-.oef-tabel tr.nu td.oef-r{background:var(--red);border-radius:6px}
+.oef-tabel tr.nu td:first-child{border-top-left-radius:8px;border-bottom-left-radius:8px}
+.oef-tabel tr.nu td:last-child{border-top-right-radius:8px;border-bottom-right-radius:8px}
 .oef-leeg{color:var(--slate);font-size:14px}
 details.oef-rij{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:0;margin-bottom:10px}
 details.oef-rij>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 16px}

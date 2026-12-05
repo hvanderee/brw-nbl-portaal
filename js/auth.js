@@ -1487,7 +1487,7 @@ function renderOefeningen(){
     bk.innerHTML = OEF_ROL.map(([rol,lab])=>{
       const lijst=oefBeurt(rol);
       if(!lijst.length) return `<div class="oef-kaart"><h3>${lab}</h3><div class="oef-leeg">Geen gekwalificeerde leden.</div></div>`;
-      const rijen=lijst.map((x,i)=>`<tr class="${i===0?'nu':''}"><td class="oef-r">${i+1}</td><td class="oef-n">${esc(oefNaam(x.l.id))}</td><td class="oef-l">${x.datum?oefDatumKlein(x.datum):'—'}</td><td class="oef-p">${x.punten}</td></tr>`).join('');
+      const rijen=lijst.map((x,i)=>`<tr class="${i===0?'nu':''}"><td class="oef-r"><span class="oef-rnr">${i+1}</span></td><td class="oef-n">${esc(oefNaam(x.l.id))}</td><td class="oef-l">${x.datum?oefDatumKlein(x.datum):'—'}</td><td class="oef-p">${x.punten}</td></tr>`).join('');
       return `<div class="oef-kaart"><h3>${lab}</h3><table class="oef-tabel"><thead><tr><th class="oef-r">#</th><th>Naam</th><th class="oef-l">Laatste</th><th class="oef-p">Pnt</th></tr></thead><tbody>${rijen}</tbody></table></div>`;
     }).join('');
   }
