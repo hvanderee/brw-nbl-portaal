@@ -32,7 +32,7 @@ const TABS = ['overzicht','nieuws','beschikbaarheid','paraatheid','uitrukken','m
 let tabHuidig = 'overzicht';
 function toonTab(naam){
   tabHuidig = naam;
-  try{ localStorage.setItem('nbl_tab', naam); }catch(e){}   // onthoud het tabblad (over herladen/app-wissel heen)
+  try{ localStorage.setItem('nbl_tab', naam); localStorage.setItem('nbl_tab_ts', String(Date.now())); }catch(e){}   // onthoud het tabblad kort (alleen voor een snelle app-wissel)
   TABS.forEach(t => { const v = $('#view-'+t); if(v) v.hidden = (t !== naam); });
   $$('.tabknop').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === naam)));
   if(naam === 'nieuws') markeerNieuwsGelezen();
@@ -206,9 +206,14 @@ async function naarApp(){
     if(eigenLid && eigenLid.wedstrijdbeheer) magWedstrijd = true;
   }catch(e){}
   toon('#app');
-  // Kom terug op het laatst gebruikte tabblad (bijv. na het wisselen van app op de telefoon).
+  // Kom alleen terug op het laatst gebruikte tabblad bij een snelle app-wissel (binnen 30 min);
+  // na een harde afsluiting / lange tijd start het portaal altijd op Overzicht.
   let startTab = 'overzicht';
-  try{ const bewaard = localStorage.getItem('nbl_tab'); if(bewaard && TABS.includes(bewaard)) startTab = bewaard; }catch(e){}
+  try{
+    const bewaard = localStorage.getItem('nbl_tab');
+    const ts = Number(localStorage.getItem('nbl_tab_ts') || 0);
+    if(bewaard && TABS.includes(bewaard) && ts && (Date.now() - ts) < 30*60*1000) startTab = bewaard;
+  }catch(e){}
   toonTab(startTab);
   laadNieuws(user.email);
   laadVerjaardagen();
