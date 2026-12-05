@@ -654,8 +654,7 @@ td .em{color:var(--slate);font-size:13px}
 
 /* --- Oefenen: beurtvolgorde + ploegindeling --- */
 #oef-historie{margin-top:14px}
-.oef-beurt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-@media(max-width:700px){.oef-beurt-grid{grid-template-columns:1fr}}
+.oef-beurt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
 .oef-kaart{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:16px}
 .oef-kaart h3{font-size:15px;margin:0 0 14px;color:var(--ink)}
 .oef-tabel{width:100%;border-collapse:collapse;font-size:14px}
@@ -683,6 +682,10 @@ details.oef-rij[open]>summary .oef-chev{transform:rotate(90deg)}
 .oef-acties{display:flex;gap:8px;margin-top:12px}
 .oef-acties .icoon{width:auto;padding:0 12px;height:34px;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink)}
 .oef-elem{color:var(--slate);font-size:14px}
+.oef-plat{background:var(--white);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:12px 16px}
+.oef-plat-top{display:flex;align-items:center;gap:10px}
+.oef-plat .oef-acties{margin-left:auto;margin-top:0}
+.oef-reden{font-size:13px;color:var(--slate);margin-top:6px;overflow-wrap:anywhere}
 .oef-inzet{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
 .oef-rij .oef-inzet:first-of-type{border-top:0;padding-top:0;margin-top:0}
 .oef-inzet-kop{font-size:12px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}
@@ -692,6 +695,7 @@ details.oef-rij[open]>summary .oef-chev{transform:rotate(90deg)}
 .oef-opm{font-size:13px;color:var(--slate);margin-top:8px}
 .oef-inzetvak{border:1px solid var(--line);border-radius:10px;padding:10px 14px 14px;margin-top:12px}
 .oef-inzet-titel{font-weight:700;font-size:14px;color:var(--ink);margin:2px 0 2px}
+.oef-veb-kop{font-size:12px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.03em;margin:14px 0 2px;padding-top:12px;border-top:1px solid var(--line)}
 .oef-slot{display:flex;gap:8px;align-items:center}
 .oef-slot select[data-functie]{flex:1 1 auto;min-width:0}
 .oef-teltsel{flex:0 0 auto;width:auto;max-width:48%;height:48px;font-size:13px;color:var(--slate)}
