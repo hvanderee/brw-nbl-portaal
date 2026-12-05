@@ -28,7 +28,7 @@ const inviteCode = new URLSearchParams(location.search).get('u');
 let herstelModus = (flow === 'recovery' || flow === 'invite') || !!inviteCode;
 
 /* ============ TABBLADEN ============ */
-const TABS = ['overzicht','nieuws','beschikbaarheid','paraatheid','uitrukken','mijn','wedstrijden','kazerne'];
+const TABS = ['overzicht','nieuws','beschikbaarheid','paraatheid','uitrukken','mijn','oefeningen','wedstrijden','kazerne'];
 let tabHuidig = 'overzicht';
 function toonTab(naam){
   tabHuidig = naam;
@@ -37,6 +37,7 @@ function toonTab(naam){
   $$('.tabknop').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === naam)));
   if(naam === 'nieuws') markeerNieuwsGelezen();
   if(naam === 'kazerne') laadReserveringen();
+  if(naam === 'oefeningen') laadOefeningen();
   if(naam === 'uitrukken' && window.NBLDash) window.NBLDash.tekenGrafieken();
   if(naam === 'mijn') laadMijnUitrukken();
   if(naam === 'wedstrijden') laadWedstrijden();
@@ -1424,6 +1425,170 @@ async function verwijderReservering(id){
   if(error){ alert('Verwijderen mislukt: '+error.message); return; }
   await laadReserveringen();
 }
+
+/* ============ Oefeningen: ploegindeling & beurtvolgorde ============ */
+let oefeningen = [], oefIndeling = [], oefLeden = [], magOefen = false, oefInzetAantal = 1;
+const OEF_ROL = [['bevelvoerder','Bevelvoerder'],['chauffeur','Chauffeur/pompbediener'],['manschap','Manschap (Nr. 1–4)']];
+function oefNaam(id){ const l = oefLeden.find(x=>String(x.id)===String(id)); return l ? (l.naam || l.voornaam || ('Lid '+id)) : ('Lid '+id); }
+function oefDatumLang(d){ const x=new Date(d+'T00:00:00'); return `${KAZ_DAG[x.getDay()]} ${x.getDate()} ${AG_MND[x.getMonth()+1]} ${x.getFullYear()}`; }
+function oefDatumKort(d){ const x=new Date(d+'T00:00:00'); return `${x.getDate()} ${MAAND_KORT[x.getMonth()+1]} ${x.getFullYear()}`; }
+function oefEligible(rol){
+  return oefLeden.filter(l=>{
+    if(rol==='bevelvoerder') return !!l.bevelvoerder;
+    if(rol==='chauffeur') return !!l.chauffeur_ts;
+    if(rol==='manschap') return !!(l.manschap || l.asp_manschap);
+    return false;
+  });
+}
+function oefLaatst(){
+  const dv={}; oefeningen.forEach(o=> dv[o.id]=o.datum);
+  const m={ bevelvoerder:{}, chauffeur:{}, manschap:{} };
+  oefIndeling.forEach(i=>{ const d=dv[i.oefening_id], t=m[i.rol]; if(!d||!t) return; if(!t[i.lid_id] || d>t[i.lid_id]) t[i.lid_id]=d; });
+  return m;
+}
+function oefBeurt(rol){
+  const laatst=(oefLaatst()[rol])||{};
+  return oefEligible(rol).map(l=>({l, datum: laatst[l.id]||null}))
+    .sort((a,b)=>{
+      if(a.datum===b.datum) return (a.l.volgorde||0)-(b.l.volgorde||0);
+      if(!a.datum) return -1; if(!b.datum) return 1;
+      return a.datum<b.datum?-1:1;
+    });
+}
+async function laadOefeningen(){
+  try{
+    const [{data:oef},{data:ind},{data:ld}] = await Promise.all([
+      supabase.from('oefeningen').select('*').order('datum',{ascending:false}),
+      supabase.from('oefen_indeling').select('*'),
+      supabase.from('leden').select('id,naam,voornaam,volgorde,actief,bevelvoerder,chauffeur_ts,manschap,asp_manschap,oefenleider').order('volgorde',{ascending:true}),
+    ]);
+    oefeningen = oef||[]; oefIndeling = ind||[]; oefLeden = (ld||[]).filter(l=>l.actief!==false);
+  }catch(e){ oefeningen=[]; oefIndeling=[]; oefLeden=[]; }
+  magOefen = (rolHuidig==='beheerder') || (Array.isArray(mijnKwals) && mijnKwals.includes('oefenleider'));
+  renderOefeningen();
+}
+function renderOefeningen(){
+  const bk=$('#oef-beurt');
+  if(bk){
+    bk.innerHTML = OEF_ROL.map(([rol,lab])=>{
+      const lijst=oefBeurt(rol);
+      if(!lijst.length) return `<div class="oef-kaart"><h3>${lab}</h3><div class="oef-leeg">Geen gekwalificeerde leden.</div></div>`;
+      const items=lijst.map((x,i)=>`<li class="${i===0?'nu':''}"><span class="oef-rang">${i+1}</span><span class="oef-nm">${esc(oefNaam(x.l.id))}</span><span class="oef-dt">${x.datum?('laatst '+oefDatumKort(x.datum)):'nog nooit'}</span></li>`).join('');
+      return `<div class="oef-kaart"><h3>${lab}</h3><ol class="oef-rangorde">${items}</ol></div>`;
+    }).join('');
+  }
+  const tk=$('#oef-toevoegen'); if(tk) tk.hidden = !magOefen;
+  const hist=$('#oef-historie'); if(!hist) return;
+  if(!oefeningen.length){ hist.innerHTML='<div class="kaart" style="color:var(--slate)">Nog geen oefenavonden vastgelegd.</div>'; return; }
+  hist.innerHTML = oefeningen.map(o=>{
+    const beheer = magOefen ? `<span class="oef-acties"><button class="icoon" data-oefedit="${o.id}" title="Bewerken">✎</button><button class="icoon" data-oefdel="${o.id}" title="Verwijderen">🗑</button></span>` : '';
+    let body;
+    if(o.vorm==='elementair'){ body='<div class="oef-elem">Elementair geoefend — geen ploegindeling.</div>'; }
+    else{
+      const inds=oefIndeling.filter(i=>i.oefening_id===o.id);
+      const nums=[...new Set(inds.map(i=>i.inzet))].sort();
+      body=(nums.length?nums:[1]).map(nz=>{
+        const nm=(rol,pos)=>{ const x=inds.find(i=>i.inzet===nz && i.rol===rol && (pos==null||i.positie===pos)); return x?esc(oefNaam(x.lid_id)):'—'; };
+        const regels=[['Bevelvoerder','bevelvoerder',null],['Chauffeur/pompbediener','chauffeur',null],['Nr. 1','manschap',1],['Nr. 2','manschap',2],['Nr. 3','manschap',3],['Nr. 4','manschap',4]]
+          .map(([lab,rol,pos])=>`<div class="oef-pos"><span class="oef-pos-lab">${lab}</span><span class="oef-pos-nm">${nm(rol,pos)}</span></div>`).join('');
+        return `<div class="oef-inzet">${nums.length>1?`<div class="oef-inzet-kop">Inzet ${nz}</div>`:''}${regels}</div>`;
+      }).join('');
+    }
+    return `<div class="oef-rij"><div class="oef-rij-kop"><span class="oef-datum">${esc(oefDatumLang(o.datum))}</span>${o.vorm==='elementair'?'<span class="oef-tag">elementair</span>':''}${beheer}</div>${body}${o.opmerking?`<div class="oef-opm">${esc(o.opmerking)}</div>`:''}</div>`;
+  }).join('');
+  hist.querySelectorAll('[data-oefedit]').forEach(b=>b.onclick=()=>openOefForm(Number(b.dataset.oefedit)));
+  hist.querySelectorAll('[data-oefdel]').forEach(b=>b.onclick=()=>verwijderOefening(Number(b.dataset.oefdel)));
+}
+function oefSelectOpties(rol,gekozen){
+  return ['<option value="">— kies —</option>'].concat(oefBeurt(rol).map(x=>`<option value="${x.l.id}"${String(gekozen)===String(x.l.id)?' selected':''}>${esc(oefNaam(x.l.id))}${x.datum?'':' (nog nooit)'}</option>`)).join('');
+}
+function oefInzetBlok(nz,d){
+  d=d||{};
+  return `<div class="oef-inzetvak" data-inzet="${nz}">
+    <div class="oef-inzet-titel">Inzet ${nz}</div>
+    <label>Bevelvoerder</label><select data-rol="bevelvoerder">${oefSelectOpties('bevelvoerder',d.bevelvoerder)}</select>
+    <label>Chauffeur/pompbediener</label><select data-rol="chauffeur">${oefSelectOpties('chauffeur',d.chauffeur)}</select>
+    <label>Nr. 1</label><select data-rol="manschap" data-pos="1">${oefSelectOpties('manschap',d.m1)}</select>
+    <label>Nr. 2</label><select data-rol="manschap" data-pos="2">${oefSelectOpties('manschap',d.m2)}</select>
+    <label>Nr. 3</label><select data-rol="manschap" data-pos="3">${oefSelectOpties('manschap',d.m3)}</select>
+    <label>Nr. 4</label><select data-rol="manschap" data-pos="4">${oefSelectOpties('manschap',d.m4)}</select>
+  </div>`;
+}
+function oefLeesInzetten(){
+  return [...document.querySelectorAll('#oef-inzetten .oef-inzetvak')].map(vak=>{
+    const g=(rol,pos)=>{ const s=[...vak.querySelectorAll('select')].find(s=>s.dataset.rol===rol && (pos==null||s.dataset.pos===String(pos))); return s?s.value:''; };
+    return { bevelvoerder:g('bevelvoerder'), chauffeur:g('chauffeur'), m1:g('manschap',1), m2:g('manschap',2), m3:g('manschap',3), m4:g('manschap',4) };
+  });
+}
+function oefVormHuidig(){ const r=[...$$('input[name="oef-vorm"]')].find(x=>x.checked); return r?r.value:'inzet'; }
+function oefVormToggle(){ const w=$('#oef-inzetwrap'); if(w) w.hidden = (oefVormHuidig()!=='inzet'); }
+function oefAantalWissel(){
+  const n=Number($('#oef-aantal').value)||1; const cur=oefLeesInzetten(); const data=[];
+  for(let i=0;i<n;i++) data.push(cur[i]||null);
+  $('#oef-inzetten').innerHTML = data.map((d,i)=>oefInzetBlok(i+1,d)).join('');
+}
+function openOefForm(id){
+  const o=id?oefeningen.find(x=>x.id===id):null;
+  $('#oef-id').value=o?o.id:''; $('#oef-vtitel').textContent=o?'Oefenavond bewerken':'Oefenavond vastleggen';
+  $('#oef-datum').value=o?o.datum:kazVandaagKey();
+  const vorm=o?o.vorm:'inzet'; [...$$('input[name="oef-vorm"]')].forEach(r=> r.checked=(r.value===vorm));
+  $('#oef-opm2').value=o?(o.opmerking||''):'';
+  let inzetData=[null];
+  if(o && o.vorm==='inzet'){
+    const inds=oefIndeling.filter(i=>i.oefening_id===o.id); const nums=[...new Set(inds.map(i=>i.inzet))].sort();
+    inzetData=(nums.length?nums:[1]).map(nz=>{ const g=(rol,pos)=>{ const x=inds.find(i=>i.inzet===nz && i.rol===rol && (pos==null||i.positie===pos)); return x?x.lid_id:''; };
+      return { bevelvoerder:g('bevelvoerder'), chauffeur:g('chauffeur'), m1:g('manschap',1), m2:g('manschap',2), m3:g('manschap',3), m4:g('manschap',4) }; });
+  }
+  oefInzetAantal=inzetData.length; $('#oef-aantal').value=String(oefInzetAantal);
+  $('#oef-inzetten').innerHTML = inzetData.map((d,i)=>oefInzetBlok(i+1,d)).join('');
+  oefVormToggle(); $('#oef-melding').textContent=''; $('#overlay-oef').hidden=false;
+}
+async function saveOefening(e){
+  e.preventDefault();
+  if(!magOefen){ $('#oef-melding').textContent='Je hebt geen rechten om oefeningen vast te leggen.'; return; }
+  const id=$('#oef-id').value?Number($('#oef-id').value):null;
+  const datum=$('#oef-datum').value; const vorm=oefVormHuidig(); const opm=$('#oef-opm2').value.trim()||null;
+  if(!datum){ $('#oef-melding').textContent='Kies een datum.'; return; }
+  let rows=[];
+  if(vorm==='inzet'){
+    oefLeesInzetten().forEach((d,idx)=>{ const nz=idx+1;
+      if(d.bevelvoerder) rows.push({inzet:nz,rol:'bevelvoerder',positie:null,lid_id:Number(d.bevelvoerder)});
+      if(d.chauffeur) rows.push({inzet:nz,rol:'chauffeur',positie:null,lid_id:Number(d.chauffeur)});
+      [d.m1,d.m2,d.m3,d.m4].forEach((v,pi)=>{ if(v) rows.push({inzet:nz,rol:'manschap',positie:pi+1,lid_id:Number(v)}); });
+    });
+    if(!rows.length){ $('#oef-melding').textContent='Vul minstens één rol in, of kies “Elementair”.'; return; }
+  }
+  $('#oef-melding').textContent='Opslaan…';
+  let oefId=id;
+  if(id){
+    const { error } = await supabase.from('oefeningen').update({datum,vorm,opmerking:opm}).eq('id',id);
+    if(error){ $('#oef-melding').textContent='Opslaan mislukt: '+oefFout(error); return; }
+    await supabase.from('oefen_indeling').delete().eq('oefening_id',id);
+  } else {
+    const { data, error } = await supabase.from('oefeningen').insert({datum,vorm,opmerking:opm,door_naam:mijnNaam}).select('id').single();
+    if(error){ $('#oef-melding').textContent='Opslaan mislukt: '+oefFout(error); return; }
+    oefId=data.id;
+  }
+  if(vorm==='inzet' && rows.length){
+    const { error } = await supabase.from('oefen_indeling').insert(rows.map(r=>({...r, oefening_id:oefId})));
+    if(error){ $('#oef-melding').textContent='Indeling opslaan mislukt: '+error.message; return; }
+  }
+  $('#overlay-oef').hidden=true; await laadOefeningen();
+}
+function oefFout(error){ const m=(error&&error.message)||''; return /duplicate|unique/i.test(m) ? 'er bestaat al een oefenavond op die datum.' : m; }
+async function verwijderOefening(id){
+  const o=oefeningen.find(x=>x.id===id);
+  if(!confirm('Deze oefenavond verwijderen?\n\n'+(o?oefDatumLang(o.datum):''))) return;
+  const { error } = await supabase.from('oefeningen').delete().eq('id',id);
+  if(error){ alert('Verwijderen mislukt: '+error.message); return; }
+  await laadOefeningen();
+}
+bind('#oef-toevoegen','click',()=>openOefForm(null));
+bind('#oef-annuleer','click',()=>{ $('#overlay-oef').hidden=true; });
+bind('#overlay-oef','click', e=>{ if(e.target===$('#overlay-oef')) $('#overlay-oef').hidden=true; });
+bind('#f-oef','submit', saveOefening);
+bind('#oef-aantal','change', oefAantalWissel);
+[...$$('input[name="oef-vorm"]')].forEach(r=> r.addEventListener('change', oefVormToggle));
 
 /* ============ Verjaardagen ============ */
 const MAAND_KORT = ['','jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];

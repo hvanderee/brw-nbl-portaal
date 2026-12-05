@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261204zj">
+<link rel="stylesheet" href="css/styles.css?v=20261204zk">
 </head>
 <body>
 
@@ -121,6 +121,7 @@
       <button class="tabknop" data-tab="paraatheid" aria-selected="false">Paraatheid</button>
       <button class="tabknop" data-tab="uitrukken" aria-selected="false">Uitrukken en opkomst</button>
       <button class="tabknop" data-tab="mijn" aria-selected="false">Mijn uitrukken</button>
+      <button class="tabknop" data-tab="oefeningen" aria-selected="false">Oefenen</button>
       <button class="tabknop" data-tab="wedstrijden" aria-selected="false">Wedstrijden</button>
       <button class="tabknop" data-tab="kazerne" aria-selected="false">Kazerne</button>
     </div>
@@ -736,6 +737,21 @@
         </section>
       </div>
 
+      <div class="view" id="view-oefeningen" hidden>
+        <section class="sectie">
+          <div class="sk">
+            <h2>Oefenen</h2>
+            <button class="knop-klein" id="oef-toevoegen" hidden>+ Oefenavond vastleggen</button>
+          </div>
+          <p class="uitleg">Wie is aan de beurt voor de volgende oefening? Per rol staat bovenaan wie die rol het langst geleden (of nog nooit) deed. Afwezigen blijven vanzelf bovenaan tot ze weer meedoen.</p>
+          <div class="oef-beurt-grid" id="oef-beurt"></div>
+        </section>
+        <section class="sectie" style="margin-top:20px">
+          <h2>Vastgelegde oefenavonden</h2>
+          <div id="oef-historie"></div>
+        </section>
+      </div>
+
       <div class="view" id="view-wedstrijden" hidden>
         <section class="sectie">
           <div class="sk"><h2>Wedstrijden</h2><span class="bron" id="wed-bron"></span></div>
@@ -1171,6 +1187,32 @@
   </div>
 </div>
 
+<!-- Modal: oefenavond vastleggen/bewerken -->
+<div class="overlay" id="overlay-oef" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="oef-vtitel">
+    <h3 id="oef-vtitel">Oefenavond vastleggen</h3>
+    <form id="f-oef">
+      <input type="hidden" id="oef-id">
+      <div><label for="oef-datum">Datum</label><input id="oef-datum" type="date" required></div>
+      <div style="margin-top:14px">
+        <label class="radio"><input type="radio" name="oef-vorm" value="inzet" checked> In inzetvorm (ploegindeling)</label>
+        <label class="radio"><input type="radio" name="oef-vorm" value="elementair"> Elementair (geen ploegindeling)</label>
+      </div>
+      <div id="oef-inzetwrap">
+        <div style="margin-top:14px"><label for="oef-aantal">Aantal inzetten</label>
+          <select id="oef-aantal"><option value="1">1 inzet</option><option value="2">2 inzetten</option></select></div>
+        <div id="oef-inzetten"></div>
+      </div>
+      <div style="margin-top:12px"><label for="oef-opm2">Opmerking (optioneel)</label><input id="oef-opm2" type="text" placeholder="bijv. onderwerp van de oefening"></div>
+      <div class="modal-actie">
+        <button type="button" class="knop annuleer" id="oef-annuleer">Annuleren</button>
+        <button type="submit" class="knop" id="oef-opslaan">Opslaan</button>
+      </div>
+      <div class="melding" id="oef-melding" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+</div>
+
 <div id="lichtkrant" hidden>
   <div class="lk-top">
     <span class="lk-klok" id="lk-klok"><span class="lk-datum">--</span><span class="lk-tijd">--:--:--</span></span>
@@ -1193,11 +1235,11 @@
 
 <div class="tip" id="tip" hidden></div>
 
-<script src="data.js?v=20261204zj"></script>
-<script src="bezetting.js?v=20261204zj"></script>
-<script src="beschikbaarheid.js?v=20261204zj"></script>
-<script src="js/config.js?v=20261204zj"></script>
-<script src="js/dashboard.js?v=20261204zj"></script>
-<script type="module" src="js/auth.js?v=20261204zj"></script>
+<script src="data.js?v=20261204zk"></script>
+<script src="bezetting.js?v=20261204zk"></script>
+<script src="beschikbaarheid.js?v=20261204zk"></script>
+<script src="js/config.js?v=20261204zk"></script>
+<script src="js/dashboard.js?v=20261204zk"></script>
+<script type="module" src="js/auth.js?v=20261204zk"></script>
 </body>
 </html>
