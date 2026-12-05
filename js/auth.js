@@ -1361,6 +1361,7 @@ function openResForm(id, dateKey){
   $('#res-eind').value = r ? hhmm(r.eind_tijd) : '';
   $('#res-doel').value = r ? (r.doel||'') : '';
   $('#res-opm').value = r ? (r.opmerking||'') : '';
+  const ak = $('#res-akkoord'); if(ak) ak.checked = !!r;   // bij bewerken al akkoord; bij nieuw opnieuw aanvinken
   resToggleHeledag();
   $('#res-melding').textContent = '';
   $('#res-vtitel').textContent = r ? 'Reservering bewerken' : 'Kazerne reserveren';
@@ -1390,6 +1391,7 @@ async function saveReservering(e){
   if(!datum){ $('#res-melding').textContent='Kies een datum.'; return; }
   if(!doel){ $('#res-melding').textContent='Vul in waarvoor je reserveert.'; return; }
   if(!heledag && start && eind && eind<=start){ $('#res-melding').textContent='De eindtijd moet na de begintijd liggen.'; return; }
+  if(!$('#res-akkoord').checked){ $('#res-melding').textContent='Zet een vinkje dat je akkoord gaat met het reglement.'; return; }
   // Dubbele boeking: waarschuwen, en pas bij tweede klik toch vastleggen.
   if(resOverlap(datum, start, eind, heledag, id) && !resConflictOk){
     const bez = bezetOpDag(datum).map(x=>`${x.titel} — ${x.hele_dag?'hele dag':x.start+(x.eind?'–'+x.eind:'')}`).join('; ');
@@ -1412,6 +1414,7 @@ bind('#res-heledag','change', resToggleHeledag);
 bind('#kaz-vorige','click', () => kazWissel(-1));
 bind('#kaz-volgende','click', () => kazWissel(1));
 bind('#overlay-res','click', e => { if(e.target === $('#overlay-res')) sluitResForm(); });
+bind('#res-reglement-link','click', e => { e.preventDefault(); sluitResForm(); const d = $('#kaz-reglement'); if(d){ d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); } });
 bind('#f-res','submit', saveReservering);
 async function verwijderReservering(id){
   const r = reserveringen.find(x=>x.id===id);
