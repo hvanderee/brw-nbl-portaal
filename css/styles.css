@@ -641,6 +641,9 @@ td .em{color:var(--slate);font-size:13px}
 .kaz-act{flex:0 0 auto}
 .kaz-tag{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--surface);color:var(--slate);border:1px solid var(--line)}
 .kaz-tag.ag{background:#E4E7F6;color:var(--blue);border-color:#D4D7EC}
+.res-akk{align-items:flex-start;line-height:1.45;gap:10px}
+.res-akk input{margin-top:1px;flex:0 0 auto}
+.res-akk a{color:var(--red-accessible);font-weight:600;text-underline-offset:2px}
 .reg-kop{font-weight:700;font-size:14.5px;color:var(--ink);margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
 .reg-kop:first-of-type{border-top:0;padding-top:0}
 .reg-lijst{margin:4px 0 8px;padding-left:20px;font-size:14px;color:var(--slate);line-height:1.55}
