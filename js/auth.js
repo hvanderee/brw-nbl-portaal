@@ -1398,11 +1398,12 @@ async function saveReservering(e){
     $('#res-melding').innerHTML = `⚠️ De kazerne is dan al bezet (${esc(bez)}). Klik nogmaals op <b>Reserveren</b> om tóch vast te leggen.`;
     resConflictOk = true; return;
   }
-  const rij = { datum, hele_dag:heledag, start_tijd:start, eind_tijd:eind, doel, opmerking:opm, door_id:mijnUserId, door_naam:mijnNaam };
+  const rij = { datum, hele_dag:heledag, start_tijd:start, eind_tijd:eind, doel, opmerking:opm };
   $('#res-melding').textContent = 'Opslaan…';
   let error;
+  // Bij bewerken blijft de oorspronkelijke reserveerder staan; alleen een nieuwe reservering krijgt jouw naam.
   if(id){ ({ error } = await supabase.from('reserveringen').update(rij).eq('id', id)); }
-  else { ({ error } = await supabase.from('reserveringen').insert(rij)); }
+  else { ({ error } = await supabase.from('reserveringen').insert({ ...rij, door_id:mijnUserId, door_naam:mijnNaam })); }
   if(error){ $('#res-melding').textContent = 'Opslaan mislukt: '+error.message; return; }
   $('#overlay-res').hidden = true;
   await laadReserveringen();
