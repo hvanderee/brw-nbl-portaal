@@ -43,7 +43,10 @@ a{color:var(--blue)}
 .card h2{font-size:30px;margin-bottom:6px}
 .card .intro{margin:0 0 26px;color:var(--slate);font-size:15px}
 label{display:block;font-size:13px;font-weight:600;color:var(--slate);margin:16px 0 6px}
-input[type=email],input[type=password],input[type=text],input[type=date],input[type=time],.modal select{width:100%;height:48px;border:1.5px solid var(--line);border-radius:9px;background:var(--surface);padding:0 14px;font-size:16px;color:var(--ink);transition:border-color .15s,background .15s}
+input[type=email],input[type=password],input[type=text],input[type=date],input[type=time],.modal select{width:100%;height:48px;border:1.5px solid var(--line);border-radius:9px;background:var(--surface);padding:0 14px;font-size:16px;color:var(--ink);text-align:left;transition:border-color .15s,background .15s}
+/* iOS rendert date/time-velden met eigen opmaak (gecentreerd, afwijkende breedte); gelijktrekken met de tekstvelden. */
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
 input:focus,.modal select:focus{border-color:var(--ink);background:var(--white);outline:none}
 .modal textarea{width:100%;border:1.5px solid var(--line);border-radius:9px;background:var(--surface);padding:11px 14px;font-size:16px;font-family:inherit;color:var(--ink);min-height:72px;resize:vertical;transition:border-color .15s,background .15s}
 .modal textarea:focus{border-color:var(--ink);background:var(--white);outline:none}
