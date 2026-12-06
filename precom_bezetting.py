@@ -188,6 +188,7 @@ def main():
     tier_tot = [0, 0, 0, 0, 0]                                               # kwartieren per niveau (komende week)
     tier_tot_vandaag = [0, 0, 0, 0, 0]                                       # kwartieren per niveau (vandaag)
     tier_som = [[0] * 24 for _ in range(7)]                                  # som van niveaus per weekdag/uur
+    tier_min = [[9] * 24 for _ in range(7)]                                  # laagste niveau per weekdag/uur (slechtste kwartier)
     kw_reeks = []                                                            # per kwartier: (datum, weekdag, slot, tier, bezet, {fid:beschikbaar}) — voor 'eerstvolgende tekort'
     _vandaag_yy = vandaag.strftime("%y%m%d")
     for i in range(0, len(toekomst), 7):
@@ -215,11 +216,13 @@ def main():
                 t = tier_van(av(id_bev) if id_bev else 0, av(id_chf) if id_chf else 0,
                              av(id_man) if id_man else 0, av(id_asp) if id_asp else 0)
                 tier_tot[t] += 1; tier_som[wd][slot // 4] += t
+                if t < tier_min[wd][slot // 4]: tier_min[wd][slot // 4] = t
                 if dag == _vandaag_yy: tier_tot_vandaag[t] += 1
                 kw_reeks.append((d.date(), wd, slot, t, bezet, {fid: av(fid) for fid in streef}))
     heatmap        = [[round(100 * ok[d][u] / tot[d][u]) if tot[d][u] else None for u in range(24)] for d in range(7)]
     heatmap_streef = [[round(100 * ok_s[d][u] / tot[d][u]) if tot[d][u] else None for u in range(24)] for d in range(7)]
     heatmap_tier   = [[round(10 * tier_som[d][u] / tot[d][u]) / 10 if tot[d][u] else None for u in range(24)] for d in range(7)]
+    heatmap_min    = [[tier_min[d][u] if tot[d][u] else None for u in range(24)] for d in range(7)]   # slechtste kwartier per uur: één dip onder de ondergrens kleurt het hele uur
     alle_ok = sum(map(sum, ok)); alle = sum(map(sum, tot))
     # Dekking per functie over de hele periode t.o.v. de STREEFSTERKTE (vol: 1 bevelvoerder,
     # 1 chauffeur, 4 manschappen); de laagste is de 'smalste schakel' — zo zie je welke rol de
@@ -273,6 +276,7 @@ def main():
         "heatmap": heatmap,
         "heatmap_streef": heatmap_streef,
         "heatmap_tier": heatmap_tier,
+        "heatmap_min": heatmap_min,
         "tier_verdeling": tier_verdeling,
         "sterkte": sterkte,
         "dekking_per_rol": dekking_per_rol,

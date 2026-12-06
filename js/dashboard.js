@@ -83,13 +83,16 @@ function teken(){
   renderBeschikbaarheid();
   renderSterkte();
 
-  const tierMode = !!(B && B.heatmap_tier);
-  const HM = tierMode ? B.heatmap_tier : (B&&(B.heatmap_streef||B.heatmap)?(B.heatmap_streef||B.heatmap):D.heatmap);
+  // Weekweergave toont per uur het LAAGSTE niveau (het slechtste kwartier), zodat één dip onder de
+  // ondergrens niet wordt weggemiddeld. Val terug op het uurgemiddelde zolang heatmap_min nog ontbreekt.
+  const tierMode = !!(B && (B.heatmap_min || B.heatmap_tier));
+  const minMode  = !!(B && B.heatmap_min);
+  const HM = tierMode ? (B.heatmap_min || B.heatmap_tier) : (B&&(B.heatmap_streef||B.heatmap)?(B.heatmap_streef||B.heatmap):D.heatmap);
   const lo = Math.min(99, ...HM.flat().filter(v=>v!=null), 99);
   const grijs = v => { const t=(v-lo)/(100-lo||1); const a=[237,239,240], b=[17,24,32]; return `rgb(${a.map((x,i)=>Math.round(x+(b[i]-x)*t)).join(",")})`; };
   const cel = v => tierMode ? tierKleur(v) : grijs(v);
   const uur = u => `${String(u).padStart(2,"0")}:00–${String(u+1).padStart(2,"0")}:00`;
-  const celTip = (d,u,v) => tierMode ? `${DAG[d]} ${uur(u)} · ${TIERNAAM[Math.round(v)]}` : `${DAG[d]} ${uur(u)} · ${v}% volledige TS`;
+  const celTip = (d,u,v) => tierMode ? `${DAG[d]} ${uur(u)} · ${minMode?'laagste: ':''}${TIERNAAM[Math.round(v)]}` : `${DAG[d]} ${uur(u)} · ${v}% volledige TS`;
   let h='<div></div>'; for(let u=0;u<24;u++) h+=`<div class="u">${u}</div>`;
   // Week begint op zondag: toon de rijen in de volgorde zo, ma … za (data blijft ma=0 … zo=6).
   const WEEK=[6,0,1,2,3,4,5];
