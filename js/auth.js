@@ -475,7 +475,7 @@ function openForm(id){
   KWALS.forEach(([k]) => { const inp = $('#chk-'+k); inp.checked = l ? !!l[k] : false; inp.closest('.check').classList.toggle('aan', inp.checked); });
   melding('#m-melding','');
   $('#overlay').hidden = false;
-  $('#m-voornaam').focus();
+  focusAlsMuis('#m-voornaam');
 }
 function sluitForm(){ $('#overlay').hidden = true; }
 $('#nieuw-lid').onclick  = () => openForm(null);
@@ -530,6 +530,12 @@ function ledNaam(l){ return l.naam || ((l.voornaam||'')+' '+(l.achternaam||'')).
 function ledLabel(uid){ const l = leden.find(x => String(x.vp_id) === String(uid)); return l ? ledNaam(l) : ('VP '+uid); }
 function ledenMetVp(){ return leden.filter(l => l.vp_id).slice().sort((a,b) => ledNaam(a).localeCompare(ledNaam(b))); }
 
+// Cursor alleen automatisch in een veld zetten op een computer met muis. Op een telefoon opent
+// dat meteen het toetsenbord of (bij een datumveld) de kalender, nog voordat je iets aantikt.
+function focusAlsMuis(sel){
+  if(!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches)) return;
+  const el = typeof sel === 'string' ? $(sel) : sel; if(el) el.focus();
+}
 // Veilig binden: slaat over als het element (nog) niet bestaat, zodat een half-geüploade combinatie
 // van bestanden nooit de hele pagina kan laten crashen (grijs scherm).
 const bind = (sel, ev, fn) => { const e = $(sel); if(e) e.addEventListener(ev, fn); };
@@ -697,7 +703,7 @@ function openInc(id){
   bouwDeelGrid(statusPerUid);
   melding('#im-status','');
   $('#overlay-inc').hidden = false;
-  $('#im-datum').focus();
+  focusAlsMuis('#im-datum');
 }
 function sluitInc(){ $('#overlay-inc').hidden = true; }
 bind('#nieuw-uitruk', 'click', () => openInc(null));
@@ -752,7 +758,7 @@ function openVerb(id){
   $('#vm-correctie').value = v && v.opkomst != null ? String(v.opkomst) : '';
   melding('#vm-status','');
   $('#overlay-verb').hidden = false;
-  $('#vm-lid').focus();
+  focusAlsMuis('#vm-lid');
 }
 function sluitVerb(){ $('#overlay-verb').hidden = true; }
 bind('#nieuw-verb', 'click', () => openVerb(null));
@@ -809,7 +815,7 @@ function openTypecorr(gid){
   vulSubtypen('#tc-sub', $('#tc-hoofd').value, t ? (t.sub_classificatie||'') : '');
   melding('#tc-status','');
   $('#overlay-typecorr').hidden = false;
-  $('#tc-gid').focus();
+  focusAlsMuis('#tc-gid');
 }
 function sluitTypecorr(){ $('#overlay-typecorr').hidden = true; }
 bind('#nieuw-typecorr', 'click', () => openTypecorr(null));
@@ -1241,7 +1247,7 @@ function openAgendaForm(id){
   agToggleVoorlopig();
   melding('#ag-melding','');
   $('#overlay-agenda').hidden = false;
-  $('#ag-naam').focus();
+  focusAlsMuis('#ag-naam');
 }
 function sluitAgendaForm(){ $('#overlay-agenda').hidden = true; }
 bind('#agenda-toevoegen','click', () => openAgendaForm(null));
@@ -1415,7 +1421,7 @@ function openResForm(id, dateKey){
   $('#res-melding').textContent = '';
   $('#res-vtitel').textContent = r ? 'Reservering bewerken' : 'Kazerne reserveren';
   $('#overlay-res').hidden = false;
-  setTimeout(()=>{ const el=$('#res-doel'); if(el) el.focus(); }, 50);
+  setTimeout(()=>focusAlsMuis('#res-doel'), 50);
 }
 function resToggleHeledag(){ const v=$('#res-heledag').checked; const t=$('#res-tijden'); if(t) t.hidden=v; }
 function resOverlap(datum, start, eind, heledag, negeerId){
@@ -1943,7 +1949,7 @@ function openWedForm(id){
   $('#wm-verwijder').hidden = !w;
   melding('#wm-melding','');
   $('#overlay-wed').hidden = false;
-  $('#wm-datum').focus();
+  focusAlsMuis('#wm-datum');
 }
 function sluitWedForm(){ $('#overlay-wed').hidden = true; }
 // --- Ploegfoto bij een wedstrijd: verkleind (max 1600 px) opgeslagen in Storage, link in wedstrijden.foto_url ---
@@ -2226,7 +2232,7 @@ function openMed(){
   resetMedForm();
   $('#med-titel').textContent = 'Bericht plaatsen';
   $('#overlay-nieuws').hidden = false;
-  $('#med-titel-in').focus();
+  focusAlsMuis('#med-titel-in');
 }
 function sluitMed(){ $('#overlay-nieuws').hidden = true; }
 bind('#nieuw-bericht', 'click', openMed);
@@ -2246,7 +2252,7 @@ function bewerkMed(id){
   afbChosen = m.afbeelding_url || null; afbType = m.bijlage_type || (afbChosen ? 'image' : null); afbNaam = m.bijlage_naam || null; toonAfbPreview();
   $('#med-opslaan').textContent = 'Bijwerken';
   $('#overlay-nieuws').hidden = false;
-  $('#med-titel-in').focus();
+  focusAlsMuis('#med-titel-in');
 }
 
 bind('#f-med', 'submit', async e => {
