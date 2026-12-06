@@ -173,6 +173,13 @@ async function bouwBezetting(): Promise<Record<string, unknown>> {
   let nSlots = 0, nOnd = 0, nStr = 0, nSas = 0;
   const tierTot = [0, 0, 0, 0, 0];                                      // aantal kwartieren per niveau
   const tierSom = Array.from({ length: 7 }, () => new Array(24).fill(0)); // som van niveaus per weekdag/uur
+  const tierMin = Array.from({ length: 7 }, () => new Array(24).fill(9)); // laagste niveau per weekdag/uur (slechtste kwartier)
+  // per kwartier: datum, weekdag, slot, niveau, ondergrens-gehaald, beschikbaar per functie — voor 'eerstvolgende tekort'
+  const kwReeks: Array<{ dag: string; wd: number; slot: number; t: number; bezet: boolean; av: Record<number, number> }> = [];
+  // Eigen ondergrens: 4 manschappen incl. bevelvoerder en chauffeur (niet Pre-Com's 'nodig' Manschap 2,
+  // want in Pre-Com telt iedereen als manschap: met 3 man zou 'nodig' al gehaald zijn).
+  const onder: Record<number, number> = {};
+  if (idBev) onder[idBev] = 1; if (idChf) onder[idChf] = 1; if (idMan) onder[idMan] = 4;
 
   for (let i = 0; i < toekomst.length; i += 7) {
     const blok = await getOccupancy(toekomst.slice(i, i + 7));
@@ -194,15 +201,19 @@ async function bouwBezetting(): Promise<Record<string, unknown>> {
       const f = perDag[dag];
       for (let slot = 0; slot < 96; slot++) {
         const av = (fid: number) => f[fid]?.[slot] ?? 0;
-        const bezet = Object.entries(ts).every(([fid, n]) => av(Number(fid)) >= n);
+        const t = tierVan(idBev ? av(idBev) : 0, idChf ? av(idChf) : 0, idMan ? av(idMan) : 0, idAsp ? av(idAsp) : 0);
+        const bezet = t >= 1;   // ondergrens = niveau >= 1
         const bezetS = Object.keys(streef).length > 0 && Object.entries(streef).every(([fid, n]) => av(Number(fid)) >= n);
         const bezetA = bezetS && Object.entries(asp).every(([fid, n]) => av(Number(fid)) >= n);
         const u = slot >> 2;
         tot[wd][u]++; if (bezet) ok[wd][u]++; if (bezetS) okS[wd][u]++;
         nSlots++; if (bezet) nOnd++; if (bezetS) nStr++; if (bezetA) nSas++;
         for (const [fid, n] of Object.entries(ts)) if (av(Number(fid)) >= n) okF[Number(fid)]++;
-        const t = tierVan(idBev ? av(idBev) : 0, idChf ? av(idChf) : 0, idMan ? av(idMan) : 0, idAsp ? av(idAsp) : 0);
         tierTot[t]++; tierSom[wd][u] += t; if (isVandaag) tierTotVandaag[t]++;
+        if (t < tierMin[wd][u]) tierMin[wd][u] = t;
+        const avF: Record<number, number> = {};
+        for (const fid of Object.keys(onder)) avF[Number(fid)] = av(Number(fid));
+        kwReeks.push({ dag, wd, slot, t, bezet, av: avF });
       }
     }
   }
@@ -222,6 +233,26 @@ async function bouwBezetting(): Promise<Record<string, unknown>> {
   };
   // Heatmap (komende week): gemiddeld niveau per weekdag/uur. Verdeling: over vandaag.
   const heatmapTier = tierSom.map((row, d) => row.map((v, u) => tot[d][u] ? Math.round(10 * v / tot[d][u]) / 10 : null));
+  // Slechtste kwartier per uur: één dip onder de ondergrens kleurt het hele uur.
+  const heatmapMin = tierMin.map((row, d) => row.map((v, u) => tot[d][u] ? v : null));
+
+  // Eerstvolgende moment (per KWARTIER) dat de post ONDER de ondergrens zakt — per uur middelt een dip weg.
+  kwReeks.sort((a, b) => a.dag === b.dag ? a.slot - b.slot : (a.dag < b.dag ? -1 : 1));
+  let eerstTekort: Record<string, unknown> | null = null;
+  const i0 = kwReeks.findIndex((r) => !r.bezet);
+  if (i0 >= 0) {
+    let j = i0;
+    while (j < kwReeks.length && !kwReeks[j].bezet && kwReeks[j].dag === kwReeks[i0].dag) j++;
+    const win = kwReeks.slice(i0, j);
+    const hhmm = (sl: number) => `${String(sl >> 2).padStart(2, "0")}:${String((sl % 4) * 15).padStart(2, "0")}`;
+    const fns = Object.entries(onder).map(([fid, eis]) => {
+      const mn = Math.min(...win.map((w) => w.av[Number(fid)] ?? 0));
+      return { lab: labels[Number(fid)] ?? String(fid), mn, eis, kort: mn < eis };
+    });
+    const tier = Math.min(...win.map((w) => w.t));
+    eerstTekort = { wd: win[0].wd, van: hhmm(win[0].slot), tot: hhmm(win[win.length - 1].slot + 1),
+                    tier, label: tierLabels[tier], functies: fns };
+  }
   const nV = tierTotVandaag.reduce((a, b) => a + b, 0);
   const pctV = (x: number) => nV ? Math.round(100 * x / nV) : null;
   const tierVerdeling = tierTotVandaag.map((n, i) => ({ tier: i, label: tierLabels[i], pct: pctV(n) }));
@@ -236,6 +267,8 @@ async function bouwBezetting(): Promise<Record<string, unknown>> {
     heatmap,
     heatmap_streef: heatmapStreef,
     heatmap_tier: heatmapTier,
+    heatmap_min: heatmapMin,
+    eerst_tekort: eerstTekort,
     tier_verdeling: tierVerdeling,
     sterkte,
     dekking_per_rol: dekkingPerRol,
