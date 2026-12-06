@@ -251,23 +251,30 @@ def main():
     # Per uur middelt een dip weg ("precies ondergrens"); per kwartier pakken we hem wel.
     ONDER = {fid: n for fid, n in ((id_bev, 1), (id_chf, 1), (id_man, 4)) if fid}   # eigen ondergrens: 4 koppen incl. bev + chf
     kw_reeks.sort(key=lambda r: (r[0], r[2]))
-    eerst_tekort = None
-    _i0 = next((k for k, r in enumerate(kw_reeks) if not r[4]), None)
-    if _i0 is not None:
-        _d0 = kw_reeks[_i0][0]; _j = _i0
+    # Alleen vanaf nu: kwartieren van vandaag die al voorbij zijn tellen niet mee.
+    _nu_slot = (nu.hour * 60 + nu.minute) // 15
+    kw_reeks = [r for r in kw_reeks if not (r[0] == vandaag and r[2] < _nu_slot)]
+    _hhmm = lambda sl: f"{sl // 4:02d}:{(sl % 4) * 15:02d}"
+    # Alle tekort-vensters komende week: aaneengesloten kwartieren onder de ondergrens, per dag.
+    tekorten = []
+    _k = 0
+    while _k < len(kw_reeks):
+        if kw_reeks[_k][4]:
+            _k += 1; continue
+        _d0 = kw_reeks[_k][0]; _j = _k
         while _j < len(kw_reeks) and (not kw_reeks[_j][4]) and kw_reeks[_j][0] == _d0:
             _j += 1
-        _win = kw_reeks[_i0:_j]
-        _hhmm = lambda sl: f"{sl // 4:02d}:{(sl % 4) * 15:02d}"
+        _win = kw_reeks[_k:_j]
         _func = []
-        for fid in streef:
+        for fid in ONDER:
             _mn = min(w[5].get(fid, 0) for w in _win)
-            _eis = ONDER.get(fid, 0)
-            _lab = labels.get(fid, str(fid))
-            _func.append({"lab": _lab, "mn": _mn, "eis": _eis, "kort": _mn < _eis})
+            _eis = ONDER[fid]
+            _func.append({"lab": labels.get(fid, str(fid)), "mn": _mn, "eis": _eis, "kort": _mn < _eis})
         _tier = min(w[3] for w in _win)
-        eerst_tekort = {"wd": _win[0][1], "van": _hhmm(_win[0][2]), "tot": _hhmm(_win[-1][2] + 1),
-                        "tier": _tier, "label": _tlab[_tier], "functies": _func}
+        tekorten.append({"datum": _d0.isoformat(), "wd": _win[0][1], "van": _hhmm(_win[0][2]), "tot": _hhmm(_win[-1][2] + 1),
+                         "tier": _tier, "label": _tlab[_tier], "functies": _func})
+        _k = _j
+    eerst_tekort = tekorten[0] if tekorten else None
 
     uit = {
         "bron": "Pre-Com",
@@ -286,6 +293,7 @@ def main():
         "dekking_per_rol": dekking_per_rol,
         "heatmap_rol": heatmap_rol,
         "eerst_tekort": eerst_tekort,
+        "tekorten": tekorten,
     }
     with open(UIT, "w", encoding="utf-8") as fh:
         fh.write("/* Automatisch gegenereerd uit Pre-Com. Niet handmatig bewerken. */\n")

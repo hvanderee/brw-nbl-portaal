@@ -303,12 +303,24 @@ function widgets(){
   if(et){
     if(B && ('eerst_tekort' in B)){
       // Per-kwartier bepaald in het genererende script (nauwkeuriger dan de uur-heatmap).
-      const e=B.eerst_tekort;
-      if(!e){
-        et.innerHTML=`<p class="geen"><b>Geen tekort in zicht.</b> De post blijft de hele komende periode op of boven de ondergrens.</p>`;
+      // Alle tekorten komende week (nieuw) — anders alleen het eerste (oudere data).
+      const lijst = Array.isArray(B.tekorten) ? B.tekorten : (B.eerst_tekort ? [B.eerst_tekort] : []);
+      const VOLG = ['Bevelvoerder','Chauffeur TS','Manschap'];
+      const chips = (fs, klein) => (fs&&fs.length) ? `<div class="et-funcs${klein?' klein':''}">`
+        + fs.slice().sort((a,b)=>VOLG.indexOf(a.lab)-VOLG.indexOf(b.lab))
+            .map(f=>`<span class="et-func${f.kort?' kort':''}">${esc(f.lab)} <b>${f.mn==null?'–':String(f.mn).replace('.',',')}/${f.eis}</b></span>`).join('')
+        + `</div>` : '';
+      const wanneer = e => `${DAG[e.wd]} ${esc(e.van)}–${esc(e.tot)}`;
+      if(!lijst.length){
+        et.innerHTML=`<p class="geen"><b>Geen tekort in zicht.</b> De post blijft de hele komende week op of boven de ondergrens.</p>`;
       }else{
-        et.innerHTML=`<div class="et-kop"><div><div class="et-wanneer">${DAG[e.wd]} ${esc(e.van)}–${esc(e.tot)}</div><div class="et-sub">onder de ondergrens — kan niet uitrukken</div></div><span class="et-niveau">${esc(e.label||TIERNAAM[e.tier]||'')}</span></div>`
-          + (e.functies&&e.functies.length?`<div class="et-funcs">`+e.functies.map(f=>`<span class="et-func${f.kort?' kort':''}">${esc(f.lab)} <b>${f.mn==null?'–':String(f.mn).replace('.',',')}/${f.eis}</b></span>`).join('')+`</div>`:'');
+        const [e, ...rest] = lijst, MAX = 8;
+        et.innerHTML = `<div class="et-groep${rest.length?' met-vervolg':''}">`
+          + `<div class="et-eerst"><div class="et-kop-in"><div><div class="et-wanneer">${wanneer(e)}</div><div class="et-sub">onder de ondergrens — kan niet uitrukken</div></div><span class="et-niveau">${esc(e.label||TIERNAAM[e.tier]||'')}</span></div>${chips(e.functies,false)}</div>`
+          + (rest.length ? `<div class="et-vervolg"><div class="et-vervolg-kop">Daarna deze week · ${rest.length} ${rest.length===1?'tekort':'tekorten'}</div><ol class="et-lijn">`
+              + rest.slice(0,MAX).map(r=>`<li class="et-item"><div class="et-item-kop"><span class="et-item-wanneer">${wanneer(r)}</span><span class="et-item-niv">${esc(r.label||TIERNAAM[r.tier]||'')}</span></div>${chips(r.functies,true)}</li>`).join('')
+              + `</ol>` + (rest.length>MAX?`<p class="et-meer">+ nog ${rest.length-MAX} — zie de weekweergave hierboven</p>`:'') + `</div>` : '')
+          + `</div>`;
       }
     } else if(B&&HMW){
       const RH = B.heatmap_rol || null;

@@ -236,23 +236,31 @@ async function bouwBezetting(): Promise<Record<string, unknown>> {
   // Slechtste kwartier per uur: één dip onder de ondergrens kleurt het hele uur.
   const heatmapMin = tierMin.map((row, d) => row.map((v, u) => tot[d][u] ? v : null));
 
-  // Eerstvolgende moment (per KWARTIER) dat de post ONDER de ondergrens zakt — per uur middelt een dip weg.
+  // Tekort-vensters (per KWARTIER) komende week: aaneengesloten kwartieren ONDER de ondergrens, per dag.
+  // Per uur middelt een dip weg. Alleen vanaf nu: verstreken kwartieren van vandaag tellen niet mee.
   kwReeks.sort((a, b) => a.dag === b.dag ? a.slot - b.slot : (a.dag < b.dag ? -1 : 1));
-  let eerstTekort: Record<string, unknown> | null = null;
-  const i0 = kwReeks.findIndex((r) => !r.bezet);
-  if (i0 >= 0) {
-    let j = i0;
-    while (j < kwReeks.length && !kwReeks[j].bezet && kwReeks[j].dag === kwReeks[i0].dag) j++;
-    const win = kwReeks.slice(i0, j);
-    const hhmm = (sl: number) => `${String(sl >> 2).padStart(2, "0")}:${String((sl % 4) * 15).padStart(2, "0")}`;
-    const fns = Object.entries(onder).map(([fid, eis]) => {
-      const mn = Math.min(...win.map((w) => w.av[Number(fid)] ?? 0));
-      return { lab: labels[Number(fid)] ?? String(fid), mn, eis, kort: mn < eis };
+  const pNu = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+  const nuSlot = Math.floor((Number(pNu.find((x) => x.type === "hour")!.value) * 60 + Number(pNu.find((x) => x.type === "minute")!.value)) / 15);
+  const reeks = kwReeks.filter((r) => !(r.dag === todayYY && r.slot < nuSlot));
+  const hhmm = (sl: number) => `${String(sl >> 2).padStart(2, "0")}:${String((sl % 4) * 15).padStart(2, "0")}`;
+  const tekorten: Array<Record<string, unknown>> = [];
+  for (let k = 0; k < reeks.length;) {
+    if (reeks[k].bezet) { k++; continue; }
+    let j = k;
+    while (j < reeks.length && !reeks[j].bezet && reeks[j].dag === reeks[k].dag) j++;
+    const win = reeks.slice(k, j);
+    const fns = [idBev, idChf, idMan].filter((fid): fid is number => !!fid).map((fid) => {
+      const eis = onder[fid], mn = Math.min(...win.map((w) => w.av[fid] ?? 0));
+      return { lab: labels[fid] ?? String(fid), mn, eis, kort: mn < eis };
     });
     const tier = Math.min(...win.map((w) => w.t));
-    eerstTekort = { wd: win[0].wd, van: hhmm(win[0].slot), tot: hhmm(win[win.length - 1].slot + 1),
-                    tier, label: tierLabels[tier], functies: fns };
+    const dg = win[0].dag;
+    tekorten.push({ datum: `20${dg.slice(0, 2)}-${dg.slice(2, 4)}-${dg.slice(4, 6)}`, wd: win[0].wd,
+                    van: hhmm(win[0].slot), tot: hhmm(win[win.length - 1].slot + 1),
+                    tier, label: tierLabels[tier], functies: fns });
+    k = j;
   }
+  const eerstTekort = tekorten[0] ?? null;
   const nV = tierTotVandaag.reduce((a, b) => a + b, 0);
   const pctV = (x: number) => nV ? Math.round(100 * x / nV) : null;
   const tierVerdeling = tierTotVandaag.map((n, i) => ({ tier: i, label: tierLabels[i], pct: pctV(n) }));
@@ -269,6 +277,7 @@ async function bouwBezetting(): Promise<Record<string, unknown>> {
     heatmap_tier: heatmapTier,
     heatmap_min: heatmapMin,
     eerst_tekort: eerstTekort,
+    tekorten,
     tier_verdeling: tierVerdeling,
     sterkte,
     dekking_per_rol: dekkingPerRol,
