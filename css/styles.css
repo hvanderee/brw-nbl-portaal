@@ -502,6 +502,7 @@ td .em{color:var(--slate);font-size:13px}
 .wed-top-klik:hover{box-shadow:0 3px 12px rgba(0,0,0,.09);transform:translateY(-1px)}
 .wed-top-klik:focus-visible{outline:2px solid var(--red-accessible);outline-offset:2px}
 .wed-top-meer{margin-top:12px;font-size:13px;text-align:right}
+.wed-klasse-leeg .tn{font-weight:400;color:var(--slate);font-style:italic}
 /* Detail: statistiek per persoon / per rol */
 .ws-zoek{position:sticky;top:0;z-index:2;width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;margin-bottom:4px;background:var(--white);box-shadow:0 0 0 4px var(--white)}
 .ws-rij{border:1px solid var(--line);border-radius:10px;background:var(--surface)}

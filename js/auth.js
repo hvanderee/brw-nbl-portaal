@@ -1773,9 +1773,9 @@ function renderWedstrijden(){
   if(kpi){
     kpi.innerHTML = [
       ['Wedstrijden', data.length, 'in het archief'],
-      ['1e plaatsen', eersten, 'gewonnen'],
-      ['2e plaatsen', tweede, 'zilver'],
-      ['3e plaatsen', derde, 'brons'],
+      ['1e plaatsen', eersten, 'gewonnen', 'p1'],
+      ['2e plaatsen', tweede, 'zilver', 'p2'],
+      ['3e plaatsen', derde, 'brons', 'p3'],
       ['Landelijke finale', finales, 'keer gespeeld', 'finales'],
       ['Landskampioen', landelijk, 'landelijke titels', 'titels'],
     ].map(k=>`<div class="kaart kpi${k[3]?' kpi-klik':''}"${k[3]?` data-info="${k[3]}" role="button" tabindex="0"`:''}><div class="label">${esc(k[0])}</div><div class="waarde">${k[1]}</div><div class="sub">${esc(String(k[2]))}${k[3]?' <span class="kpi-meer">details ›</span>':''}</div></div>`).join('');
@@ -1805,8 +1805,21 @@ function renderWedstrijden(){
   const maakLijst = arr => arr.map((row,i)=>`<li><span class="tr">${i+1}</span><span class="tn">${esc(row[0])}</span><span class="tv">${row[1]}</span></li>`).join('');
   const tops = $('#wed-tops');
   const topsVb = $('#wed-tops-vb');
+  // Kaart 3: meest gespeelde klasse, van hoog naar laag (los van de ploegindeling).
+  const klassen = {};
+  data.forEach(w => {
+    const k = String(w.klasse||'').trim(); const key = k ? k.toLowerCase() : '';
+    const e = klassen[key] || (klassen[key] = { n:0, spelling:{} });
+    e.n++; if(k) e.spelling[k] = (e.spelling[k]||0) + 1;
+  });
+  const klasseRijen = Object.entries(klassen).map(([key,e]) => ({
+    label: key ? Object.entries(e.spelling).sort((a,b)=>b[1]-a[1])[0][0] : 'Geen klasse ingevuld', n: e.n, leeg: !key }))
+    .sort((a,b)=> (a.leeg-b.leeg) || b.n-a.n || a.label.localeCompare(b.label,'nl'));
+  const kaartKlasse = klasseRijen.length
+    ? `<div class="kaart wed-top"><div class="label">Meest gespeelde klasse</div><ol class="wed-toplijst">${klasseRijen.map((r,i)=>`<li${r.leeg?' class="wed-klasse-leeg"':''}><span class="tr">${r.leeg?'–':i+1}</span><span class="tn">${esc(r.label)}</span><span class="tv">${r.n}×</span></li>`).join('')}</ol></div>`
+    : '';
   if(tops){
-    if(!topSpelers.length){ tops.innerHTML = ''; if(topsVb) topsVb.hidden = true; }
+    if(!topSpelers.length){ tops.innerHTML = kaartKlasse; if(topsVb) topsVb.hidden = true; }
     else {
       // Kaart 1: meeste wedstrijden totaal
       const meer = `<div class="wed-top-meer"><span class="kpi-meer">iedereen ›</span></div>`;
@@ -1820,7 +1833,7 @@ function renderWedstrijden(){
       combos.sort((a,b)=> b[2]-a[2] || a[0].localeCompare(b[0]));
       const lijstCombo = combos.slice(0,3).map((c,i)=>`<li><span class="tr">${i+1}</span><span class="tn">${esc(c[0])}</span><span class="tv">${esc(ROL_LBL[c[1]]||('Positie '+c[1]))} <small>(${c[2]}×)</small></span></li>`).join('');
       const kaart2 = `<div class="kaart wed-top${klik('rollen')}"><div class="label">Vaakst in dezelfde rol</div><ol class="wed-toplijst">${lijstCombo}</ol>${meer}</div>`;
-      tops.innerHTML = kaart1 + kaart2;
+      tops.innerHTML = kaart1 + kaart2 + kaartKlasse;
       tops.querySelectorAll('[data-stat]').forEach(el => {
         el.onclick = () => openWedStats(el.dataset.stat);
         el.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openWedStats(el.dataset.stat); } };
@@ -1910,21 +1923,33 @@ bind('#overlay-wed','click', e => { if(e.target === $('#overlay-wed')) sluitWedF
 
 /* --- KPI-info: landelijke finales / titels --- */
 function openWedInfo(key){
-  const finales = wedstrijden.filter(w => String(w.soort||'').trim().toLowerCase()==='landelijk');
+  const isLand = w => String(w.soort||'').trim().toLowerCase()==='landelijk';
+  const finales = wedstrijden.filter(isLand);
   const titels = finales.filter(w => String(w.uitslag)==='1');
-  const isTitel = key === 'titels';
-  const lijst = (isTitel ? titels : finales).slice().sort((a,b)=> (b.datum||'').localeCompare(a.datum||''));
-  $('#wi-titel').textContent = isTitel ? 'Landskampioen' : 'Landelijke finale';
-  $('#wi-sub').textContent = isTitel
-    ? `${titels.length}× landelijke titel gewonnen — de keren dat we de landelijke finale als eerste afsloten.`
-    : `${finales.length}× gespeeld, waarvan ${titels.length}× gewonnen. Alle deelnames aan de landelijke finale:`;
+  const plek = { p1:'1', p2:'2', p3:'3' }[key];
+  const lijst = (plek ? wedstrijden.filter(w => String(w.uitslag)===plek) : key === 'titels' ? titels : finales)
+    .slice().sort((a,b)=> (b.datum||'').localeCompare(a.datum||''));
+  if(plek){
+    const med = { '1':'🥇', '2':'🥈', '3':'🥉' }[plek];
+    $('#wi-titel').textContent = `${med} ${plek}e plaatsen`;
+    // Verdeling naar klasse, meest voorkomend eerst (bijv. "4× Brand · 2× 112").
+    const pk = {}; lijst.forEach(w => { const k = String(w.klasse||'').trim(); if(k) pk[k] = (pk[k]||0) + 1; });
+    const verdeling = Object.entries(pk).sort((a,b)=> b[1]-a[1] || a[0].localeCompare(b[0],'nl')).map(([k,n])=>`${n}× ${k}`).join(' · ');
+    $('#wi-sub').textContent = `${lijst.length}× als ${plek}e geëindigd${verdeling ? ' — '+verdeling : ''}. Nieuwste bovenaan:`;
+  } else {
+    const isTitel = key === 'titels';
+    $('#wi-titel').textContent = isTitel ? 'Landskampioen' : 'Landelijke finale';
+    $('#wi-sub').textContent = isTitel
+      ? `${titels.length}× landelijke titel gewonnen — de keren dat we de landelijke finale als eerste afsloten.`
+      : `${finales.length}× gespeeld, waarvan ${titels.length}× gewonnen. Alle deelnames aan de landelijke finale:`;
+  }
   const body = $('#wi-body');
   if(body){
     body.innerHTML = lijst.length ? lijst.map(w => {
       const jaar = (w.datum||'').slice(0,4);
       const n = wedEindNum(w.uitslag); const med = wedMedaille(n);
       const uit = (w.uitslag==null || w.uitslag==='') ? '–' : (n!==null ? `${med?med+' ':''}${n}e` : esc(String(w.uitslag)));
-      const kamp = String(w.uitslag)==='1';
+      const kamp = isLand(w) && String(w.uitslag)==='1';
       const pl = Array.isArray(w.ploeg) ? w.ploeg.filter(Boolean) : [];
       const ploeg = pl.length ? `<div class="wi-ploeg">${pl.map(nm=>`<span class="wed-naam">${esc(nm)}</span>`).join('')}</div>` : '';
       const klasse = w.klasse ? `<span class="wi-klasse">${esc(w.klasse)}</span>` : '';
