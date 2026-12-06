@@ -342,7 +342,7 @@ function widgets(){
   }
 
   // --- Paraatheid onder (2): Opleidingsbehoefte (buitendienst per functie, cumulatief uit de log) ---
-  // Per functie het aantal kwartieren onder het minimum (bev 1, chauffeur 1, manschap 2), opgeteld
+  // Per functie het aantal minuten onder het minimum (bev 1, chauffeur 1, manschap 4), opgeteld
   // over alle gelogde dagen. De functie met de meeste buitendienst-uren = grootste opleidingsbehoefte.
   const ob=$("#opleidingsbehoefte");
   if(ob){

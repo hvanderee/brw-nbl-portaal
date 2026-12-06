@@ -263,7 +263,7 @@ def main():
         for fid in streef:
             _mn = min(w[5].get(fid, 0) for w in _win)
             _eis = ONDER.get(fid, 0)
-            _lab = "Koppen totaal" if fid == id_man else labels.get(fid, str(fid))
+            _lab = labels.get(fid, str(fid))
             _func.append({"lab": _lab, "mn": _mn, "eis": _eis, "kort": _mn < _eis})
         _tier = min(w[3] for w in _win)
         eerst_tekort = {"wd": _win[0][1], "van": _hhmm(_win[0][2]), "tot": _hhmm(_win[-1][2] + 1),
