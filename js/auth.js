@@ -1900,7 +1900,7 @@ function renderWedstrijden(){
     const kampioen = String(w.soort||'').trim().toLowerCase()==='landelijk' && String(w.uitslag)==='1';
     return `<tr class="${kampioen?'wed-kampioen':''}" title="${kampioen?'Landskampioen':''}">
       <td style="white-space:nowrap">${kampioen?'🏆 ':''}${esc(dt)}</td>
-      <td>${esc(w.plaats||'')}</td>
+      <td>${esc(w.plaats||'')}${w.foto_url?` <button type="button" class="wed-foto-knop" data-beeld="${esc(w.foto_url)}" title="Ploegfoto bekijken" aria-label="Ploegfoto bekijken">📷</button>`:''}</td>
       <td>${esc(w.klasse||'')}</td>
       <td>${esc(w.soort||'')}</td>
       <td class="r" style="white-space:nowrap">${uitslag}</td>
@@ -1909,6 +1909,7 @@ function renderWedstrijden(){
     </tr>`;
   }).join('');
   body.querySelectorAll('[data-wedit]').forEach(b => b.onclick = () => openWedForm(Number(b.dataset.wedit)));
+  body.querySelectorAll('.wed-foto-knop').forEach(b => b.onclick = () => toonBeeld(b.dataset.beeld));
 }
 
 /* --- Wedstrijd toevoegen/bewerken (beheerder, schrijft direct via RLS) --- */
@@ -1933,6 +1934,11 @@ function openWedForm(id){
   $('#wm-uitslag').value = w ? (w.uitslag||'') : '';
   const pl = (w && Array.isArray(w.ploeg)) ? w.ploeg : [];
   for(let i=0;i<8;i++){ $('#wm-p'+i).value = pl[i] || ''; }
+  // Ploegfoto: alleen tonen als de database het veld foto_url al kent.
+  wedFotoUrl = w ? (w.foto_url || null) : null; wedFotoNieuw = null;
+  const fb = $('#wm-foto-blok'); if(fb) fb.hidden = !wedFotoOndersteund();
+  const ff = $('#wm-foto-file'); if(ff) ff.value = '';
+  toonWedFoto();
   vulWedDatalists();
   $('#wm-verwijder').hidden = !w;
   melding('#wm-melding','');
@@ -1940,6 +1946,31 @@ function openWedForm(id){
   $('#wm-datum').focus();
 }
 function sluitWedForm(){ $('#overlay-wed').hidden = true; }
+// --- Ploegfoto bij een wedstrijd: verkleind (max 1600 px) opgeslagen in Storage, link in wedstrijden.foto_url ---
+let wedFotoUrl = null, wedFotoNieuw = null;   // huidige link / nieuw gekozen foto (data-URL, nog niet geüpload)
+function wedFotoOndersteund(){ return wedstrijden.some(w => Object.prototype.hasOwnProperty.call(w, 'foto_url')); }
+function toonWedFoto(){
+  const src = wedFotoNieuw || wedFotoUrl, vb = $('#wm-foto-voorbeeld'), img = $('#wm-foto-img');
+  if(vb) vb.hidden = !src;
+  if(img){ if(src) img.src = src; else img.removeAttribute('src'); }
+  const weg = $('#wm-foto-weg'); if(weg) weg.hidden = !src;
+  const kies = $('#wm-foto-kies'); if(kies) kies.textContent = src ? '📷 Andere foto' : '📷 Foto kiezen';
+}
+bind('#wm-foto-kies','click', () => $('#wm-foto-file').click());
+bind('#wm-foto-voorbeeld','click', () => { const src = wedFotoNieuw || wedFotoUrl; if(src) toonBeeld(src); });
+bind('#wm-foto-weg','click', () => { wedFotoNieuw = null; wedFotoUrl = null; const f = $('#wm-foto-file'); if(f) f.value = ''; toonWedFoto(); });
+bind('#wm-foto-file','change', async e => {
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  try{ melding('#wm-melding','Foto verwerken…'); wedFotoNieuw = await verkleinAfbeelding(f, 1600, 0.82); toonWedFoto(); melding('#wm-melding',''); }
+  catch(err){ melding('#wm-melding','Kon de foto niet verwerken.','fout'); }
+});
+async function uploadWedFoto(dataUrl){
+  const blob = await (await fetch(dataUrl)).blob();
+  const pad = `wedstrijden/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+  const { error } = await supabase.storage.from('bijlagen').upload(pad, blob, { contentType:'image/jpeg', upsert:false });
+  if(error) throw error;
+  return supabase.storage.from('bijlagen').getPublicUrl(pad).data.publicUrl;
+}
 bind('#wm-annuleer','click', sluitWedForm);
 bind('#overlay-wed','click', e => { if(e.target === $('#overlay-wed')) sluitWedForm(); });
 
@@ -1975,8 +2006,10 @@ function openWedInfo(key){
       const pl = Array.isArray(w.ploeg) ? w.ploeg.filter(Boolean) : [];
       const ploeg = pl.length ? `<div class="wi-ploeg">${pl.map(nm=>`<span class="wed-naam">${esc(nm)}</span>`).join('')}</div>` : '';
       const klasse = w.klasse ? `<span class="wi-klasse">${esc(w.klasse)}</span>` : '';
-      return `<div class="wi-rij${kamp?' wed-kampioen':''}"><div class="wi-kop"><span class="wi-jaar">${esc(jaar)}</span><span class="wi-plaats">${kamp?'🏆 ':''}${esc(w.plaats||'')}</span>${klasse}<span class="wi-uit">${uit}</span></div>${ploeg}</div>`;
+      const foto = w.foto_url ? `<button type="button" class="wi-foto" data-beeld="${esc(w.foto_url)}" title="Ploegfoto vergroten"><img src="${esc(w.foto_url)}" alt="Ploegfoto" loading="lazy"></button>` : '';
+      return `<div class="wi-rij${kamp?' wed-kampioen':''}"><div class="wi-kop"><span class="wi-jaar">${esc(jaar)}</span><span class="wi-plaats">${kamp?'🏆 ':''}${esc(w.plaats||'')}</span>${klasse}<span class="wi-uit">${uit}</span></div>${ploeg}${foto}</div>`;
     }).join('') : '<p class="sub">Nog geen wedstrijden.</p>';
+    body.querySelectorAll('.wi-foto').forEach(b => b.onclick = () => toonBeeld(b.dataset.beeld));
   }
   $('#overlay-wedinfo').hidden = false;
 }
@@ -2074,6 +2107,12 @@ bind('#f-wed','submit', async e => {
   };
   const id = $('#wm-id').value;
   $('#wm-opslaan').disabled = true; melding('#wm-melding','Opslaan…');
+  if(wedFotoOndersteund()){
+    try{
+      if(wedFotoNieuw){ melding('#wm-melding','Foto uploaden…'); rij.foto_url = await uploadWedFoto(wedFotoNieuw); }
+      else rij.foto_url = wedFotoUrl;
+    }catch(err){ $('#wm-opslaan').disabled = false; melding('#wm-melding','Foto uploaden mislukt: '+(err.message||err),'fout'); return; }
+  }
   let error;
   if(id){ ({ error } = await supabase.from('wedstrijden').update(rij).eq('id', Number(id))); }
   else  { ({ error } = await supabase.from('wedstrijden').insert(rij)); }
