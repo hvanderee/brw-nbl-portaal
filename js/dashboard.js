@@ -300,14 +300,14 @@ function widgets(){
   if(et){
     if(B&&HMW){
       const RH = B.heatmap_rol || null;
-      const tekortFuncties=(d,a,b)=>{
+      // Beschikbaar per functie in het venster (laagste waarde), altijd alle functies — met markering
+      // van de functie(s) die onder hun eis zakken (de knelpunt-functie).
+      const rolCijfers=(d,a,b)=>{
         if(!RH) return [];
-        const uit=[];
-        for(const lab in RH){ const g=RH[lab].grid, eis=RH[lab].eis; let mn=Infinity;
-          for(let u=a;u<b;u++){ const x=g&&g[d]&&g[d][u]; if(x!=null && x<mn) mn=x; }
-          if(mn!==Infinity && mn<eis) uit.push({lab,mn,eis});
-        }
-        return uit;
+        return Object.keys(RH).map(lab=>{ const gr=RH[lab].grid, eis=RH[lab].eis; let mn=Infinity;
+          for(let u=a;u<b;u++){ const x=gr&&gr[d]&&gr[d][u]; if(x!=null && x<mn) mn=x; }
+          return { lab, mn: mn===Infinity?null:mn, eis, kort: mn!==Infinity && mn<eis };
+        });
       };
       let g=null;
       for(let d=0; d<HMW.length && !g; d++){ const rij=HMW[d]; let st=null;
@@ -315,12 +315,16 @@ function widgets(){
           if(bad&&st==null) st=u;
           else if(!bad&&st!=null){ const seg=rij.slice(st,u).filter(x=>x!=null); g={d,a:st,b:u,lo:Math.min(...seg)}; break; } } }
       if(!g){
-        et.innerHTML=`<p class="geen"><b>Geen tekort in zicht.</b> De post haalt de hele komende periode minstens de ondergrens (4).</p>`;
+        et.innerHTML=`<p class="geen"><b>Geen tekort in zicht.</b> De post blijft de hele komende periode boven de ondergrens.</p>`;
       }else{
-        const funcs=tekortFuncties(g.d,g.a,g.b);
-        const niveau=tierMode?TIERNAAM[Math.round(g.lo)]:g.lo+"%";
-        et.innerHTML=`<div class="et-kop"><div><div class="et-wanneer">${DAG[g.d]} ${String(g.a).padStart(2,"0")}:00–${String(g.b).padStart(2,"0")}:00</div><div class="et-sub">eerstvolgende moment onder de ondergrens</div></div><span class="et-niveau">${niveau}</span></div>`
-          + (funcs.length?`<div class="et-funcs">`+funcs.map(f=>`<span class="et-func">${esc(f.lab)} <b>${String(f.mn).replace('.',',')}/${f.eis}</b></span>`).join('')+`</div>`:'');
+        const funcs=rolCijfers(g.d,g.a,g.b);
+        // Werkelijk laagste niveau in het venster (floor), zodat een dip naar Onvoldoende niet als
+        // "Ondergrens · 4" wordt weggerond.
+        const lvl = tierMode ? Math.max(0, Math.floor(g.lo)) : null;
+        const niveau = tierMode ? TIERNAAM[lvl] : g.lo+"%";
+        const sub = tierMode ? (lvl<=0 ? 'onder de ondergrens — kan niet uitrukken' : 'op de ondergrens — minimale bezetting') : 'onder de streefsterkte';
+        et.innerHTML=`<div class="et-kop"><div><div class="et-wanneer">${DAG[g.d]} ${String(g.a).padStart(2,"0")}:00–${String(g.b).padStart(2,"0")}:00</div><div class="et-sub">${sub}</div></div><span class="et-niveau">${niveau}</span></div>`
+          + (funcs.length?`<div class="et-funcs">`+funcs.map(f=>`<span class="et-func${f.kort?' kort':''}">${esc(f.lab)} <b>${f.mn==null?'–':String(f.mn).replace('.',',')}/${f.eis}</b></span>`).join('')+`</div>`:'');
       }
     } else et.innerHTML='';
   }
