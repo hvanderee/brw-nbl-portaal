@@ -298,7 +298,16 @@ function widgets(){
   // plus welke functie(s) daar tekortkomen t.o.v. hun streefsterkte.
   const et=$("#eerstTekort");
   if(et){
-    if(B&&HMW){
+    if(B && ('eerst_tekort' in B)){
+      // Per-kwartier bepaald in het genererende script (nauwkeuriger dan de uur-heatmap).
+      const e=B.eerst_tekort;
+      if(!e){
+        et.innerHTML=`<p class="geen"><b>Geen tekort in zicht.</b> De post blijft de hele komende periode op of boven de ondergrens.</p>`;
+      }else{
+        et.innerHTML=`<div class="et-kop"><div><div class="et-wanneer">${DAG[e.wd]} ${esc(e.van)}–${esc(e.tot)}</div><div class="et-sub">onder de ondergrens — kan niet uitrukken</div></div><span class="et-niveau">${esc(e.label||TIERNAAM[e.tier]||'')}</span></div>`
+          + (e.functies&&e.functies.length?`<div class="et-funcs">`+e.functies.map(f=>`<span class="et-func${f.kort?' kort':''}">${esc(f.lab)} <b>${f.mn==null?'–':String(f.mn).replace('.',',')}/${f.eis}</b></span>`).join('')+`</div>`:'');
+      }
+    } else if(B&&HMW){
       const RH = B.heatmap_rol || null;
       // Beschikbaar per functie in het venster (laagste waarde), altijd alle functies — met markering
       // van de functie(s) die onder hun eis zakken (de knelpunt-functie).

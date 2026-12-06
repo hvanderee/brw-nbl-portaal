@@ -188,6 +188,7 @@ def main():
     tier_tot = [0, 0, 0, 0, 0]                                               # kwartieren per niveau (komende week)
     tier_tot_vandaag = [0, 0, 0, 0, 0]                                       # kwartieren per niveau (vandaag)
     tier_som = [[0] * 24 for _ in range(7)]                                  # som van niveaus per weekdag/uur
+    kw_reeks = []                                                            # per kwartier: (datum, weekdag, slot, tier, bezet, {fid:beschikbaar}) — voor 'eerstvolgende tekort'
     _vandaag_yy = vandaag.strftime("%y%m%d")
     for i in range(0, len(toekomst), 7):
         blok = bezetting(s, toekomst[i:i + 7])
@@ -215,6 +216,7 @@ def main():
                              av(id_man) if id_man else 0, av(id_asp) if id_asp else 0)
                 tier_tot[t] += 1; tier_som[wd][slot // 4] += t
                 if dag == _vandaag_yy: tier_tot_vandaag[t] += 1
+                kw_reeks.append((d.date(), wd, slot, t, bezet, {fid: av(fid) for fid in streef}))
     heatmap        = [[round(100 * ok[d][u] / tot[d][u]) if tot[d][u] else None for u in range(24)] for d in range(7)]
     heatmap_streef = [[round(100 * ok_s[d][u] / tot[d][u]) if tot[d][u] else None for u in range(24)] for d in range(7)]
     heatmap_tier   = [[round(10 * tier_som[d][u] / tot[d][u]) / 10 if tot[d][u] else None for u in range(24)] for d in range(7)]
@@ -240,6 +242,26 @@ def main():
     _pctv = lambda x: round(100 * x / _nv) if _nv else None
     tier_verdeling = [{"tier": i, "label": _tlab[i], "pct": _pctv(n)} for i, n in enumerate(tier_tot_vandaag)]
  
+    # Eerstvolgende moment (per KWARTIER) dat de post ONDER de ondergrens zakt (niet 'op' de ondergrens).
+    # Per uur middelt een dip weg ("precies ondergrens"); per kwartier pakken we hem wel.
+    kw_reeks.sort(key=lambda r: (r[0], r[2]))
+    eerst_tekort = None
+    _i0 = next((k for k, r in enumerate(kw_reeks) if not r[4]), None)
+    if _i0 is not None:
+        _d0 = kw_reeks[_i0][0]; _j = _i0
+        while _j < len(kw_reeks) and (not kw_reeks[_j][4]) and kw_reeks[_j][0] == _d0:
+            _j += 1
+        _win = kw_reeks[_i0:_j]
+        _hhmm = lambda sl: f"{sl // 4:02d}:{(sl % 4) * 15:02d}"
+        _func = []
+        for fid in streef:
+            _mn = min(w[5].get(fid, 0) for w in _win)
+            _eis = ts.get(fid, 0)
+            _func.append({"lab": labels.get(fid, str(fid)), "mn": _mn, "eis": _eis, "kort": _mn < _eis})
+        _tier = min(w[3] for w in _win)
+        eerst_tekort = {"wd": _win[0][1], "van": _hhmm(_win[0][2]), "tot": _hhmm(_win[-1][2] + 1),
+                        "tier": _tier, "label": _tlab[_tier], "functies": _func}
+
     uit = {
         "bron": "Pre-Com",
         "bijgewerkt": nu.strftime("%Y-%m-%dT%H:%M"),
@@ -255,6 +277,7 @@ def main():
         "sterkte": sterkte,
         "dekking_per_rol": dekking_per_rol,
         "heatmap_rol": heatmap_rol,
+        "eerst_tekort": eerst_tekort,
     }
     with open(UIT, "w", encoding="utf-8") as fh:
         fh.write("/* Automatisch gegenereerd uit Pre-Com. Niet handmatig bewerken. */\n")
