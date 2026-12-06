@@ -202,7 +202,11 @@ def main():
             d = datetime.strptime(dag, "%y%m%d"); wd = d.weekday()
             for slot in range(96):
                 av = lambda fid: fcounts.get(fid, {}).get(slot, 0)
-                bezet   = all(av(fid) >= n for fid, n in ts.items())
+                # Ondergrens = 4 koppen met minstens 1 bevelvoerder en 1 chauffeur (= niveau >= 1).
+                # Niet Pre-Com's 'nodig' (Manschap 2): daar telt iedereen als manschap, dus 3 man zou al 'genoeg' zijn.
+                t = tier_van(av(id_bev) if id_bev else 0, av(id_chf) if id_chf else 0,
+                             av(id_man) if id_man else 0, av(id_asp) if id_asp else 0)
+                bezet   = t >= 1
                 bezet_s = bool(streef) and all(av(fid) >= n for fid, n in streef.items())
                 bezet_a = bezet_s and all(av(fid) >= n for fid, n in asp.items())
                 tot[wd][slot // 4] += 1
@@ -213,8 +217,6 @@ def main():
                     if av(fid) >= n:
                         ok_f[fid] += 1
                     som_f[fid][wd][slot // 4] += av(fid)
-                t = tier_van(av(id_bev) if id_bev else 0, av(id_chf) if id_chf else 0,
-                             av(id_man) if id_man else 0, av(id_asp) if id_asp else 0)
                 tier_tot[t] += 1; tier_som[wd][slot // 4] += t
                 if t < tier_min[wd][slot // 4]: tier_min[wd][slot // 4] = t
                 if dag == _vandaag_yy: tier_tot_vandaag[t] += 1
@@ -247,6 +249,7 @@ def main():
  
     # Eerstvolgende moment (per KWARTIER) dat de post ONDER de ondergrens zakt (niet 'op' de ondergrens).
     # Per uur middelt een dip weg ("precies ondergrens"); per kwartier pakken we hem wel.
+    ONDER = {fid: n for fid, n in ((id_bev, 1), (id_chf, 1), (id_man, 4)) if fid}   # eigen ondergrens: 4 koppen incl. bev + chf
     kw_reeks.sort(key=lambda r: (r[0], r[2]))
     eerst_tekort = None
     _i0 = next((k for k, r in enumerate(kw_reeks) if not r[4]), None)
@@ -259,8 +262,9 @@ def main():
         _func = []
         for fid in streef:
             _mn = min(w[5].get(fid, 0) for w in _win)
-            _eis = ts.get(fid, 0)
-            _func.append({"lab": labels.get(fid, str(fid)), "mn": _mn, "eis": _eis, "kort": _mn < _eis})
+            _eis = ONDER.get(fid, 0)
+            _lab = "Koppen totaal" if fid == id_man else labels.get(fid, str(fid))
+            _func.append({"lab": _lab, "mn": _mn, "eis": _eis, "kort": _mn < _eis})
         _tier = min(w[3] for w in _win)
         eerst_tekort = {"wd": _win[0][1], "van": _hhmm(_win[0][2]), "tot": _hhmm(_win[-1][2] + 1),
                         "tier": _tier, "label": _tlab[_tier], "functies": _func}
