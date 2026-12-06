@@ -28,8 +28,16 @@ const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&l
 const jaarAms = d => Number(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric'}).format(d instanceof Date ? d : new Date(d)));
 
 const tip = $("#tip");
-function toonTip(e,t){ if(!tip)return; tip.textContent=t; tip.hidden=false; tip.style.left=Math.max(8,Math.min(e.clientX+12,innerWidth-tip.offsetWidth-8))+"px"; tip.style.top=(e.clientY-38)+"px"; }
-const verberg = () => { if(tip) tip.hidden=true; };
+// Op touchscreens bestaat geen 'muis verlaat het element': een tik toont de tip, die verdwijnt
+// vanzelf na 2,5 s, bij een volgende tik ergens anders of zodra je scrollt.
+let tipTimer = null, laatsteTouch = 0;
+function toonTip(e,t){ if(!tip)return; tip.textContent=t; tip.hidden=false; tip.style.left=Math.max(8,Math.min(e.clientX+12,innerWidth-tip.offsetWidth-8))+"px"; tip.style.top=(e.clientY-38)+"px";
+  clearTimeout(tipTimer); if(Date.now()-laatsteTouch < 1500) tipTimer=setTimeout(()=>verberg(true),2500); }
+// verberg(true) = altijd; zonder true (muis verlaat/beweegt weg) wordt het vlak na een tik genegeerd,
+// omdat touchscreens die muis-signalen onbetrouwbaar (of helemaal niet) sturen.
+const verberg = (force) => { if(force!==true && Date.now()-laatsteTouch < 1500) return; clearTimeout(tipTimer); if(tip) tip.hidden=true; };
+document.addEventListener("touchstart",()=>{ laatsteTouch=Date.now(); verberg(true); },{passive:true,capture:true});
+addEventListener("scroll",()=>verberg(true),{passive:true});
 const NS = "http://www.w3.org/2000/svg";
 function el(t,a,p){ const n=document.createElementNS(NS,t); for(const k in a) n.setAttribute(k,a[k]); if(p) p.appendChild(n); return n; }
 function klok(){ const k=$("#klok"),dd=$("#datum"); if(!k||!dd)return; const n=new Date(); k.textContent=n.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}); dd.textContent=n.toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"}); }
