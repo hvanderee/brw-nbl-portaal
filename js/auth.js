@@ -1809,7 +1809,9 @@ function renderWedstrijden(){
     if(!topSpelers.length){ tops.innerHTML = ''; if(topsVb) topsVb.hidden = true; }
     else {
       // Kaart 1: meeste wedstrijden totaal
-      const kaart1 = `<div class="kaart wed-top"><div class="label">Meeste wedstrijden gespeeld</div><ol class="wed-toplijst">${maakLijst(topSpelers.map(s=>[s[0], s[1].count]))}</ol></div>`;
+      const meer = `<div class="wed-top-meer"><span class="kpi-meer">iedereen ›</span></div>`;
+      const klik = k => ` wed-top-klik" data-stat="${k}" role="button" tabindex="0`;
+      const kaart1 = `<div class="kaart wed-top${klik('spelers')}"><div class="label">Meeste wedstrijden gespeeld</div><ol class="wed-toplijst">${maakLijst(topSpelers.map(s=>[s[0], s[1].count]))}</ol>${meer}</div>`;
       // Kaart 2: top 3 persoon+rol-combinaties (vaakst dezelfde rol gespeeld)
       const combos = [];
       for(const [naam, s] of Object.entries(spelers)){
@@ -1817,8 +1819,12 @@ function renderWedstrijden(){
       }
       combos.sort((a,b)=> b[2]-a[2] || a[0].localeCompare(b[0]));
       const lijstCombo = combos.slice(0,3).map((c,i)=>`<li><span class="tr">${i+1}</span><span class="tn">${esc(c[0])}</span><span class="tv">${esc(ROL_LBL[c[1]]||('Positie '+c[1]))} <small>(${c[2]}×)</small></span></li>`).join('');
-      const kaart2 = `<div class="kaart wed-top"><div class="label">Vaakst in dezelfde rol</div><ol class="wed-toplijst">${lijstCombo}</ol></div>`;
+      const kaart2 = `<div class="kaart wed-top${klik('rollen')}"><div class="label">Vaakst in dezelfde rol</div><ol class="wed-toplijst">${lijstCombo}</ol>${meer}</div>`;
       tops.innerHTML = kaart1 + kaart2;
+      tops.querySelectorAll('[data-stat]').forEach(el => {
+        el.onclick = () => openWedStats(el.dataset.stat);
+        el.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openWedStats(el.dataset.stat); } };
+      });
       if(topsVb) topsVb.hidden = false;
     }
   }
@@ -1926,6 +1932,82 @@ function openWedInfo(key){
     }).join('') : '<p class="sub">Nog geen wedstrijden.</p>';
   }
   $('#overlay-wedinfo').hidden = false;
+}
+// --- Detail: statistiek per persoon / per rol (achter de top-3-kaarten) ---
+const WED_ROLLEN = ['Bevelvoerder','Chauffeur/pompbediener','Nummer 1','Nummer 2','Nummer 3','Nummer 4','Nummer 5','Nummer 6'];
+function wedSpelerStats(){
+  const sp = {};
+  for(const w of wedstrijden){
+    const pl = Array.isArray(w.ploeg) ? w.ploeg : [];
+    const n = wedEindNum(w.uitslag), jaar = (w.datum||'').slice(0,4);
+    const titel = String(w.soort||'').trim().toLowerCase()==='landelijk' && String(w.uitslag)==='1';
+    pl.forEach((naam, idx) => {
+      const key = naam ? String(naam).trim() : ''; if(!key) return;
+      const s = sp[key] || (sp[key] = { naam:key, count:0, rollen:{}, jaren:new Set(), podium:{1:0,2:0,3:0}, titels:0 });
+      s.count++; s.rollen[idx] = (s.rollen[idx]||0) + 1;
+      if(jaar) s.jaren.add(jaar);
+      if(n===1||n===2||n===3) s.podium[n]++;
+      if(titel) s.titels++;
+    });
+  }
+  return Object.values(sp);
+}
+// Gedeelde plaatsen bij gelijke stand: 1, 2, 2, 4 …
+function wedRang(arr, waarde){ let vorige=null, r=0; return arr.map((x,i)=>{ const v=waarde(x); if(v!==vorige){ r=i+1; vorige=v; } return r; }); }
+// Is deze naam (uit de ploeglijst) de ingelogde gebruiker? Volledige naam, of voornaam als die uniek is.
+function wedIsIk(naam, alleNamen){
+  const ik = String(mijnNaam||'').trim().toLowerCase(), nm = String(naam||'').trim().toLowerCase();
+  if(!ik || !nm) return false;
+  if(nm === ik) return true;
+  if(alleNamen.some(x => String(x).trim().toLowerCase() === ik)) return false;   // volledige naam komt al voor
+  const voor = ik.split(/\s+/)[0];
+  return nm === voor && alleNamen.filter(x => String(x).trim().toLowerCase() === voor).length === 1;
+}
+function openWedStats(type){
+  const stats = wedSpelerStats();
+  const alleNamen = stats.map(s => s.naam);
+  const ikTag = nm => wedIsIk(nm, alleNamen) ? ' <span class="ws-ik">jij</span>' : '';
+  const body = $('#wi-body'); if(!body) return;
+  const zoek = `<input type="search" class="ws-zoek" id="ws-zoek" placeholder="Zoek een naam" autocomplete="off">`;
+  if(type === 'spelers'){
+    const lijst = stats.slice().sort((a,b)=> b.count-a.count || a.naam.localeCompare(b.naam,'nl'));
+    const rang = wedRang(lijst, s => s.count);
+    $('#wi-titel').textContent = 'Wedstrijden per persoon';
+    $('#wi-sub').textContent = `${lijst.length} personen, op aantal wedstrijden. Tik op een naam voor de eigen statistiek.`;
+    body.innerHTML = zoek + lijst.map((s,i) => {
+      const jr = [...s.jaren].sort(); const periode = jr.length ? (jr[0]===jr[jr.length-1] ? jr[0] : `${jr[0]}–${jr[jr.length-1]}`) : '';
+      const pod = [[1,'🥇'],[2,'🥈'],[3,'🥉']].filter(([k])=>s.podium[k]).map(([k,m])=>`${m} ${s.podium[k]}×`).join(' · ');
+      const rollen = Object.entries(s.rollen).sort((a,b)=> b[1]-a[1] || a[0]-b[0]);
+      const max = Math.max(1, ...rollen.map(r=>r[1]));
+      const ik = wedIsIk(s.naam, alleNamen);
+      return `<details class="ws-rij${ik?' ws-mij':''}" data-naam="${esc(s.naam.toLowerCase())}"${ik?' open':''}>
+        <summary><span class="tr">${rang[i]}</span><span class="tn">${esc(s.naam)}${ikTag(s.naam)}</span><span class="tv">${s.count} ${s.count===1?'wedstrijd':'wedstrijden'}</span></summary>
+        <div class="ws-detail">
+          <div class="ws-feiten">${periode?`<span>Actief ${esc(periode)}</span>`:''}${pod?`<span>${pod}</span>`:'<span>Nog geen podiumplaats</span>'}${s.titels?`<span>🏆 ${s.titels}× landskampioen</span>`:''}</div>
+          <div class="ws-rollen">${rollen.map(([idx,n])=>`<div class="ws-rol"><span class="ws-rol-nm">${esc(WED_ROLLEN[idx]||('Positie '+idx))}</span><span class="ws-balk"><i style="width:${Math.round(100*n/max)}%"></i></span><b>${n}×</b></div>`).join('')}</div>
+        </div></details>`;
+    }).join('');
+  } else {
+    $('#wi-titel').textContent = 'Per rol';
+    $('#wi-sub').textContent = 'Wie stond het vaakst op welke plek in de ploeg, per rol.';
+    body.innerHTML = zoek + WED_ROLLEN.map((rol, idx) => {
+      const lijst = stats.filter(s => s.rollen[idx]).sort((a,b)=> b.rollen[idx]-a.rollen[idx] || a.naam.localeCompare(b.naam,'nl'));
+      if(!lijst.length) return '';
+      const rang = wedRang(lijst, s => s.rollen[idx]);
+      return `<section class="ws-sectie"><h4>${esc(rol)}</h4><ol class="wed-toplijst">${lijst.map((s,i)=>`<li class="ws-r${wedIsIk(s.naam,alleNamen)?' ws-mij':''}" data-naam="${esc(s.naam.toLowerCase())}"><span class="tr">${rang[i]}</span><span class="tn">${esc(s.naam)}${ikTag(s.naam)}</span><span class="tv">${s.rollen[idx]}×</span></li>`).join('')}</ol></section>`;
+    }).join('');
+  }
+  const z = $('#ws-zoek');
+  if(z) z.oninput = () => {
+    const q = z.value.trim().toLowerCase();
+    body.querySelectorAll('[data-naam]').forEach(el => { el.hidden = !!q && !el.dataset.naam.includes(q); });
+    body.querySelectorAll('.ws-sectie').forEach(sec => { sec.hidden = ![...sec.querySelectorAll('[data-naam]')].some(el => !el.hidden); });
+  };
+  $('#overlay-wedinfo').hidden = false;
+  body.scrollTop = 0;
+  const mij = type === 'spelers' && body.querySelector('.ws-mij');
+  // Alleen de lijst zelf scrollen (niet het venster), zodat de titel in beeld blijft.
+  if(mij) setTimeout(() => { body.scrollTop += mij.getBoundingClientRect().top - body.getBoundingClientRect().top - 56; }, 30);
 }
 function sluitWedInfo(){ $('#overlay-wedinfo').hidden = true; }
 bind('#wi-sluit','click', sluitWedInfo);

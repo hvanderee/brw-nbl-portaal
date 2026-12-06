@@ -498,6 +498,34 @@ td .em{color:var(--slate);font-size:13px}
 .wed-toplijst .tn{font-weight:600;color:var(--ink)}
 .wed-toplijst .tv{margin-left:auto;color:var(--slate);font-variant-numeric:tabular-nums;text-align:right}
 .wed-toplijst .tv small{font-size:11px}
+.wed-top-klik{cursor:pointer;transition:transform .08s ease,box-shadow .12s ease}
+.wed-top-klik:hover{box-shadow:0 3px 12px rgba(0,0,0,.09);transform:translateY(-1px)}
+.wed-top-klik:focus-visible{outline:2px solid var(--red-accessible);outline-offset:2px}
+.wed-top-meer{margin-top:12px;font-size:13px;text-align:right}
+/* Detail: statistiek per persoon / per rol */
+.ws-zoek{position:sticky;top:0;z-index:2;width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;margin-bottom:4px;background:var(--white);box-shadow:0 0 0 4px var(--white)}
+.ws-rij{border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.ws-rij summary{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;list-style:none;font-size:14px}
+.ws-rij summary::-webkit-details-marker{display:none}
+.ws-rij summary::after{content:"›";color:var(--slate);font-size:18px;line-height:1;transition:transform .15s}
+.ws-rij[open] summary::after{transform:rotate(90deg)}
+.ws-rij .tr,.ws-sectie .tr{flex:0 0 24px;height:22px;border-radius:6px;background:var(--white);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--slate)}
+.ws-rij .tn{font-weight:600;color:var(--ink)}
+.ws-rij .tv{margin-left:auto;color:var(--slate);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ws-detail{padding:2px 12px 12px 46px}
+.ws-feiten{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--slate);margin-bottom:10px}
+.ws-rollen{display:flex;flex-direction:column;gap:6px}
+.ws-rol{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;align-items:center;gap:10px;font-size:13px}
+.ws-rol-nm{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-balk{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.ws-balk i{display:block;height:100%;background:var(--red-accessible);border-radius:4px}
+.ws-rol b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.ws-mij{border-color:var(--red-accessible)}
+.ws-rij.ws-mij{box-shadow:0 0 0 1px var(--red-accessible) inset}
+.ws-ik{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--red-accessible);color:#fff;font-size:11px;font-weight:700;vertical-align:1px}
+.ws-sectie h4{margin:10px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--slate)}
+.ws-sectie .wed-toplijst li{padding:2px 0}
+.ws-sectie li.ws-mij .tn{color:var(--red-accessible)}
 .wed-vb{margin:12px 2px 0;font-size:12.5px;color:var(--slate);line-height:1.5}
 /* Landskampioen-rij: gouden arcering */
 #app table.besch tbody tr.wed-kampioen td,
