@@ -202,8 +202,13 @@ async function naarApp(){
   // Wedstrijd-beheerrecht: beheerder óf de kwalificatie 'wedstrijdbeheer' op het eigen lid.
   magWedstrijd = (rol === 'beheerder');
   try{
-    const { data: eigenLid } = await supabase.from('leden').select('wedstrijdbeheer').ilike('email', user.email).maybeSingle();
+    const { data: eigenLid } = await supabase.from('leden').select('wedstrijdbeheer,naam,voornaam,achternaam').ilike('email', user.email).maybeSingle();
     if(eigenLid && eigenLid.wedstrijdbeheer) magWedstrijd = true;
+    // Geen naam in het profiel? Dan de naam uit de ledenlijst gebruiken i.p.v. het e-mailadres.
+    if(eigenLid && (!mijnNaam || mijnNaam.includes('@'))){
+      const ln = ledNaam(eigenLid);
+      if(ln){ mijnNaam = ln; $('#wie-naam').textContent = ln; }
+    }
   }catch(e){}
   toon('#app');
   // Kom alleen terug op het laatst gebruikte tabblad bij een snelle app-wissel (binnen 30 min);
@@ -1281,9 +1286,26 @@ const KAZ_DAG = ['Zo','Ma','Di','Wo','Do','Vr','Za'];
 function kazKey(d){ const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
 function kazVandaagKey(){ return kazKey(new Date()); }
 function hhmm(t){ return t ? String(t).slice(0,5) : ''; }
+let ledenPerEmail = null;   // e-mail (kleine letters) -> naam, om e-mailadressen als naam te vervangen
+async function laadLedenPerEmail(){
+  if(ledenPerEmail) return;
+  ledenPerEmail = {};
+  try{
+    const { data } = await supabase.from('leden').select('naam,voornaam,achternaam,email');
+    (data||[]).forEach(l => { if(l.email) ledenPerEmail[String(l.email).trim().toLowerCase()] = ledNaam(l); });
+  }catch(e){}
+}
+function naamVoorWeergave(n){
+  const v = String(n||'').trim();
+  if(!v.includes('@')) return v;
+  return (ledenPerEmail && ledenPerEmail[v.toLowerCase()]) || v.split('@')[0];
+}
 async function laadReserveringen(){
   try{
-    const { data } = await supabase.from('reserveringen').select('*').order('datum',{ascending:true}).order('start_tijd',{ascending:true,nullsFirst:true});
+    const [{ data }] = await Promise.all([
+      supabase.from('reserveringen').select('*').order('datum',{ascending:true}).order('start_tijd',{ascending:true,nullsFirst:true}),
+      laadLedenPerEmail(),
+    ]);
     reserveringen = data || [];
   }catch(e){ reserveringen = []; }
   if(!kazMaand){ const n = new Date(); kazMaand = new Date(n.getFullYear(), n.getMonth(), 1); }
@@ -1293,7 +1315,7 @@ async function laadReserveringen(){
 function bezetOpDag(key){
   const uit = reserveringen.filter(r => r.datum === key).map(r => ({
     bron:'res', id:r.id, hele_dag:r.hele_dag, start:hhmm(r.start_tijd), eind:hhmm(r.eind_tijd),
-    titel:r.doel, door:r.door_naam||'', door_id:r.door_id, opmerking:r.opmerking||''
+    titel:r.doel, door:naamVoorWeergave(r.door_naam), door_id:r.door_id, opmerking:r.opmerking||''
   }));
   for(const it of agenda){
     if(it.voorlopig || !it.start_op) continue;
