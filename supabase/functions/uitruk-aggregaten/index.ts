@@ -457,7 +457,7 @@ Deno.serve(async (req) => {
     const jaar_vorig = vorigInc.length;
     // Zelfde periode vorig jaar: t/m dezelfde kalenderdag (Amsterdam), zelfde telling als vorig_per_maand.
     const mmddNu = vandaagISO.slice(5, 10);
-    const vorig_tot_vandaag = vorigInc.filter((r) => new Intl.DateTimeFormat("sv-SE", { timeZone: AMS, month: "2-digit", day: "2-digit" }).format(new Date(r.inc.begin_op)) <= mmddNu).length;
+    const vorig_tot_vandaag = vorigInc.filter((r) => new Intl.DateTimeFormat("sv-SE", { timeZone: AMS, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(r.inc.begin_op)).slice(5, 10) <= mmddNu).length;
 
     // ===== Nog te synchroniseren: concept-uitrukken (automatisch uit P2000) die VP en Beheer nog niet
     // hebben. Die tonen we wél in het portaal (telling, maand, prio, dagdeel, plaats, recente uitrukken),
