@@ -907,13 +907,6 @@ tr.sync-rij td{background:#FFFBEF}
 .oef-kaart.open .oef-extra{display:grid}
 .oef-meer{display:block;width:100%;margin-top:6px;padding:6px;border:0;border-top:1px solid var(--line);background:none;color:var(--red);font-size:13px;font-weight:600;cursor:pointer}
 @media (max-width:700px){
-  .oef-beurt-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .oef-kaart h3 .oef-lab{min-width:0}
-  .oef-kaart{padding:10px 8px 6px}
-  .oef-kaart h3{font-size:13px}
-  .oef-item{grid-template-columns:18px minmax(0,1fr) auto;gap:6px;padding:5px 4px}
-  .oef-item .oef-rnr{width:18px;height:18px;font-size:11px}
-  .oef-nm{font-size:13px;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;word-break:normal}
-  .oef-wanneer{font-size:11px}
+  .oef-beurt-grid{grid-template-columns:1fr;gap:10px}
+  .oef-kaart{padding:12px 12px 6px}
 }
-@media (max-width:380px){ .oef-beurt-grid{grid-template-columns:1fr} }
