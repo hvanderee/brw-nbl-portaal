@@ -63,14 +63,15 @@ Deno.serve(async (req) => {
       }
       return uit;
     }
-    const [incRows, opkRows, leden, handInc, handDeel, verb, typeCorr] = await Promise.all([
+    const [incRows, opkRows, leden, handInc, handDeel, verb, typeCorr, p2kRows] = await Promise.all([
       alles("vp_incidenten", "gebeurtenis_id,begin_op,prioriteit,object_functie,classificatie,sub_classificatie,city_name,street_full,eenheden"),
       alles("vp_opkomst", "gebeurtenis_id,user_id,opkomst,eenheid_id,uitgerukt_op,rol"),
       alles("leden", "naam,voornaam,achternaam,vp_id"),
-      alles("uitruk_incidenten", "id,begin_op,tijd_bekend,prioriteit,melding,straat,plaats,classificatie,sub_classificatie,concept"),
+      alles("uitruk_incidenten", "id,begin_op,tijd_bekend,prioriteit,melding,straat,plaats,classificatie,sub_classificatie,concept,p2000_incident_id"),
       alles("uitruk_deelnemers", "incident_id,user_id,opkomst,rol"),
       alles("uitruk_verbergen", "user_id,gebeurtenis_id,eenheid_id,opkomst"),
       alles("uitruk_type_correctie", "gebeurtenis_id,classificatie,sub_classificatie"),
+      alles("p2000_meldingen", "dashpatch_id,incident_id,capcode,ruw"),
     ]);
 
     // === Beheer-correcties toepassen op de VP-opkomst (de bron voor ÁLLE widgets) ===
@@ -451,6 +452,44 @@ Deno.serve(async (req) => {
     for (const r of vorigInc) vorig_per_maand[deelParts(r.inc.begin_op).maand - 1]++;
     const jaar_vorig = vorigInc.length;
 
+    // ===== Nog te synchroniseren: concept-uitrukken (automatisch uit P2000) die VP en Beheer nog niet
+    // hebben. Die tonen we wél in het portaal (telling, maand, prio, dagdeel, plaats, recente uitrukken),
+    // maar alles wat alleen VP levert (uitruktijd, bezetting, opkomst per lid) staat als "nog te
+    // synchroniseren". Zodra VP (of een handmatige uitruk) binnen 2 uur bestaat, valt de concept weg. =====
+    const TS_CAP = "001404418", VEB_CAP = "001404413";
+    const capsPerInc = new Map<number, Set<string>>();
+    for (const m of p2kRows as Array<Record<string, unknown>>) {
+      const pid = Number(m.incident_id ?? m.dashpatch_id); if (!pid) continue;
+      const set = capsPerInc.get(pid) ?? capsPerInc.set(pid, new Set()).get(pid)!;
+      set.add(String(m.capcode));
+      const ruw = m.ruw as { capcodes?: Array<{ id?: string }> } | null;
+      for (const c of (ruw?.capcodes ?? [])) if (c?.id) set.add(String(c.id));
+    }
+    const handTijden = (handInc as Array<Record<string, unknown>>).filter((h) => !h.concept).map((h) => Date.parse(String(h.begin_op))).filter((t) => isFinite(t));
+    const schoon = (txt: string, plaats: string) => {
+      let t = txt.replace(/^\s*(prio|p)\s*\d\s*/i, "").replace(/\b[A-Z]{2,4}-\d{2}\b\s*/, "").replace(/(\s+\d{5,6})+\s*$/, "");
+      if (plaats) t = t.replace(new RegExp("\\s*" + plaats.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$", "i"), "");
+      return t.trim() || txt.trim();
+    };
+    const concepten = (handInc as Array<Record<string, unknown>>)
+      .filter((h) => h.concept && h.begin_op && jaarVan(String(h.begin_op)) === JAAR && !handDubbel(h.begin_op)
+        && !handTijden.some((x) => Math.abs(x - Date.parse(String(h.begin_op))) <= 2 * 3600 * 1000))
+      .map((h) => {
+        const iso = String(h.begin_op), d = new Date(iso);
+        const caps = capsPerInc.get(Number(h.p2000_incident_id)) ?? new Set<string>();
+        const veb = caps.has(VEB_CAP), ts = caps.has(TS_CAP) || !veb;   // onbekend -> TS
+        const plaats = String(h.plaats ?? "");
+        return {
+          id: Number(h.id),
+          datum: new Intl.DateTimeFormat("sv-SE", { timeZone: AMS, year: "numeric", month: "2-digit", day: "2-digit" }).format(d),
+          tijd: new Intl.DateTimeFormat("nl-NL", { timeZone: AMS, hour: "2-digit", minute: "2-digit", hour12: false }).format(d),
+          maand: deelParts(iso).maand, dagdeel: dagdeel(iso),
+          prio: Number(h.prioriteit) === 1 ? "P1" : "P2",
+          melding: schoon(String(h.melding ?? ""), plaats), plaats: plaats || null, ts, veb,
+        };
+      })
+      .sort((a, b) => (b.datum + b.tijd).localeCompare(a.datum + a.tijd));
+
     const ploegOut = {
       per_maand,
       prioriteit: [["P1", meta.n_prio1], ["P2", meta.n_prio2]],
@@ -463,7 +502,7 @@ Deno.serve(async (req) => {
     if (!n || !ledenUit.length) return json({ ok: false, error: "Geen uitrukdata gevonden — niets weggeschreven." }, 200);
 
     const bijgewerkt = new Intl.DateTimeFormat("sv-SE", { timeZone: AMS, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date()).replace(" ", "T");
-    const payload = { bijgewerkt, jaar: JAAR, meta: { ...meta, gem }, leden: ledenUit, ploeg: ploegOut };
+    const payload = { bijgewerkt, jaar: JAAR, meta: { ...meta, gem }, leden: ledenUit, ploeg: ploegOut, concepten };
 
     const { error } = await admin.from("uitruk_aggregaten").upsert({ id: 1, data: payload });
     if (error) return json({ ok: false, error: error.message }, 500);

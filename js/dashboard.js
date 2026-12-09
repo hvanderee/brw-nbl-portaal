@@ -79,7 +79,8 @@ function teken(){
   const tot=dj.reduce((a,v)=>a+(v||0),0), vtot=vj.slice(0,n).reduce((a,v)=>a+v,0);
   const tijden=D.uitruktijd_per_maand.filter(v=>v!=null), gem=tijden.reduce((a,v)=>a+v,0)/tijden.length;
   const kpis=[
-    ["Uitrukken "+D.jaar, tot, `${tot>=vtot?"+":"−"}${Math.abs(tot-vtot)} t.o.v. zelfde periode ${D.jaar-1}`],
+    ["Uitrukken "+D.jaar, tot, `${tot>=vtot?"+":"−"}${Math.abs(tot-vtot)} t.o.v. zelfde periode ${D.jaar-1}`
+      + ((D.te_synchroniseren||[]).length ? `<br><span class="sync-label">${D.te_synchroniseren.length} nog te synchroniseren</span>` : "")],
     ["Gem. uitruktijd (P1)", fmtMin(gem), `P1-streefwaarde ${fmtMin(D.norm.uitruktijd_min)} · excl. reanimatie`],
     (nt
       ? ["Bezetting vandaag", `<span style="color:${TIERKLEUR[nt.tier]}">${TIERKORT[nt.tier]}</span>`, `${nt.koppen}${nt.aspirant?` + ${nt.aspirant} asp`:""}`]
@@ -114,9 +115,23 @@ function teken(){
 
   $("#lgJaar").textContent=D.jaar; $("#lgVorig").textContent=D.jaar-1;
 
-  $("#recent").innerHTML = D.recente_uitrukken.map(([dt,tijd,prio,mld,ut,bez])=>{ const [m,sc]=ut.split(":").map(Number);
+  const SYNCLABEL = '<span class="sync-label" title="Wordt aangevuld zodra de gegevens uit Veiligheidspaspoort binnen zijn">nog te synchroniseren</span>';
+  $("#recent").innerHTML = D.recente_uitrukken.map(([dt,tijd,prio,mld,ut,bez,sync])=>{
+    const datum = `<td>${new Date(dt).toLocaleDateString("nl-NL",{day:"numeric",month:"short"}).replace(" ","&nbsp;")}<span class="pct">${tijd}</span></td>`;
+    if(sync) return `<tr class="sync-rij">${datum}<td><span class="prio ${prio}">${prio}</span></td><td>${esc(mld)}</td><td class="r">${SYNCLABEL}</td><td class="r">${SYNCLABEL}</td></tr>`;
+    const [m,sc]=String(ut).split(":").map(Number);
     const boven = prio==="P1" && (m+sc/60)>D.norm.uitruktijd_min;
-    return `<tr><td>${new Date(dt).toLocaleDateString("nl-NL",{day:"numeric",month:"short"}).replace(" ","&nbsp;")}<span class="pct">${tijd}</span></td><td><span class="prio ${prio}">${prio}</span></td><td>${mld}</td><td class="r ${boven?"boven":""}">${ut}</td><td class="r">${bez}</td></tr>`; }).join("");
+    return `<tr>${datum}<td><span class="prio ${prio}">${prio}</span></td><td>${mld}</td><td class="r ${boven?"boven":""}">${ut}</td><td class="r">${bez}</td></tr>`; }).join("");
+  // Melding boven de tabel zolang er alarmeringen op synchronisatie wachten.
+  const TS = Array.isArray(D.te_synchroniseren) ? D.te_synchroniseren : [];
+  const rk = $("#recent") && $("#recent").closest(".kaart");
+  if(rk){
+    let nb = rk.querySelector(".sync-noot");
+    if(TS.length){
+      if(!nb){ nb = document.createElement("p"); nb.className = "sync-noot"; rk.querySelector(".tabelwrap").before(nb); }
+      nb.innerHTML = `<b>${TS.length} ${TS.length===1?"uitruk wacht":"uitrukken wachten"} op synchronisatie.</b> Automatisch binnengekomen via P2000; uitruktijd, bezetting en opkomst volgen zodra de gegevens uit Veiligheidspaspoort binnen zijn. Ze tellen al wel mee in de aantallen.`;
+    } else if(nb) nb.remove();
+  }
 
   if(D.meldingstypen_groepen && D.meldingstypen_groepen.length){
     // 2 niveaus: hoofdcategorie als kop, daaronder het specifieke subtype.
@@ -507,6 +522,13 @@ const kortMelding = s => {
 
 function renderMijn(rows, corr){
   const jaar = jaarAms(new Date());
+  // Alarmeringen die nog op synchronisatie wachten: jouw opkomst daarbij is nog niet bekend.
+  const ms = $("#mijn-sync"), TS = (window.NBL_DATA && Array.isArray(window.NBL_DATA.te_synchroniseren)) ? window.NBL_DATA.te_synchroniseren : [];
+  if(ms){
+    ms.hidden = !TS.length;
+    if(TS.length) ms.innerHTML = `<b>Nog te synchroniseren:</b> ${TS.map(c=>`${new Date(c.datum).toLocaleDateString("nl-NL",{day:"numeric",month:"short"})} ${esc(c.tijd)} · ${esc(c.melding||"Alarmering")}`).join("; ")}. `
+      + `Deze ${TS.length===1?"uitruk staat":"uitrukken staan"} nog niet in je lijst en cijfers: je opkomst volgt zodra de gegevens uit Veiligheidspaspoort binnen zijn.`;
+  }
   corr = corr || { toevoegen:[], verwijderen:[] };
   // Handmatige correcties (Excel-leidend):
   //  - verwijderen: VP-regels die niet in de NBL-Excel horen (OBL/buurpost) of een afwijkende status

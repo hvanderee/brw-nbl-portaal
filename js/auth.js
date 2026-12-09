@@ -240,6 +240,12 @@ async function laadAggregaten(){
     // Veiligheid: alleen overlayen als er echt cijfers zijn (anders statische cijfers laten staan).
     if(!a.meta || !a.meta.n_uitrukken || !(a.leden && a.leden.length)) return;
     const B = window.NBL_BESCHIKBAARHEID, D = window.NBL_DATA;
+    // Bij herladen eerst terug naar de basisstand, zodat nog-te-synchroniseren uitrukken nooit dubbel tellen.
+    const SYNCVELDEN = ['uitrukken_per_maand','prioriteit','dagdeel','plaatsen','recente_uitrukken','uitrukken_per_jaar'];
+    if(D){
+      if(!window.__nblSyncBasis){ window.__nblSyncBasis = {}; for(const k of SYNCVELDEN) if(D[k]!==undefined) window.__nblSyncBasis[k] = JSON.parse(JSON.stringify(D[k])); }
+      else for(const k of SYNCVELDEN) if(window.__nblSyncBasis[k]!==undefined) D[k] = JSON.parse(JSON.stringify(window.__nblSyncBasis[k]));
+    }
     // Beschikbaarheid: per-lid deelname overschrijven (op naam), plus meta/denominatoren.
     if(B && a.leden){
       const perNaam = {}; for(const l of a.leden) perNaam[l.naam] = l;
@@ -279,6 +285,42 @@ async function laadAggregaten(){
         if(P.jaar_huidig!=null) zet(jrNu, P.jaar_huidig);
         if(P.jaar_vorig) zet(jrNu-1, P.jaar_vorig);
         D.uitrukken_per_jaar.sort((x,y)=>x[0]-y[0]);
+      }
+    }
+    // Nog te synchroniseren: alarmeringen die automatisch uit P2000 komen en die Veiligheidspaspoort nog
+    // niet heeft geleverd. Ze tellen wél mee (aantal, maand, prio, dagdeel, plaats, recente uitrukken);
+    // uitruktijd, bezetting en opkomst per lid volgen pas na de synchronisatie. TS + VEB = 2 uitrukken.
+    const C = Array.isArray(a.concepten) ? a.concepten : [];
+    if(D) D.te_synchroniseren = C;
+    if(D && C.length){
+      const tel = c => (c.ts && c.veb) ? 2 : 1;
+      // Kopieën maken: deze velden kunnen naar de opgehaalde payload verwijzen, die we niet willen wijzigen.
+      for(const k of ['prioriteit','dagdeel','plaatsen']) if(D[k]) D[k] = JSON.parse(JSON.stringify(D[k]));
+      const dj = D.uitrukken_per_maand && D.uitrukken_per_maand.dit_jaar;
+      const plus = (rijen, sleutel, n) => { if(!Array.isArray(rijen)) return; const r = rijen.find(x=>x[0]===sleutel); if(r) r[1] = (r[1]||0) + n; else rijen.push([sleutel, n]); };
+      let totaal = 0;
+      for(const c of C){
+        const n = tel(c); totaal += n;
+        if(dj && c.maand) dj[c.maand-1] = (dj[c.maand-1]||0) + n;
+        plus(D.prioriteit, c.prio, n);
+        plus(D.dagdeel, c.dagdeel, n);
+        if(Array.isArray(D.plaatsen)){
+          const naam = c.plaats || 'Onbekend';
+          let p = D.plaatsen.find(x=>x.plaats===naam);
+          if(!p){ p = { plaats:naam, ts:0, veb:0, combi:0, totaal:0 }; D.plaatsen.push(p); }
+          if(c.ts && c.veb) p.combi++; else if(c.veb) p.veb++; else p.ts++;
+          p.totaal = p.ts + p.veb + p.combi;
+          D.plaatsen.sort((x,y)=>y.totaal-x.totaal);
+        }
+      }
+      if(Array.isArray(D.uitrukken_per_jaar)){
+        const jr = (a.jaar!=null?a.jaar:new Date().getFullYear());
+        const rij = D.uitrukken_per_jaar.find(x=>x[0]===jr); if(rij) rij[1] += totaal; else D.uitrukken_per_jaar.push([jr, totaal]);
+      }
+      if(Array.isArray(D.recente_uitrukken)){
+        const sync = C.map(c => [c.datum, c.tijd, c.prio, (c.melding||'Alarmering') + (c.plaats?` · ${c.plaats}`:'') + (c.ts&&c.veb?' (TS + VEB)':c.veb?' (VEB)':''), 'SYNC', 'SYNC', true]);
+        D.recente_uitrukken = sync.concat(D.recente_uitrukken)
+          .sort((x,y)=> (String(y[0])+String(y[1])).localeCompare(String(x[0])+String(x[1]))).slice(0, 8);
       }
     }
   }catch(e){ /* statische cijfers blijven staan */ }

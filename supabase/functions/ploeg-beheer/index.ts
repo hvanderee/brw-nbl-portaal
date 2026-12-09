@@ -298,6 +298,15 @@ Deno.serve(async (req) => {
       } catch { /* best-effort */ }
     }
 
+    // Nieuwe concept-uitruk? Dan de uitrukcijfers direct herberekenen, zodat de alarmering binnen een
+    // minuut in het portaal staat (met "nog te synchroniseren" voor wat VP later aanlevert).
+    if (concepten > 0) {
+      try {
+        await fetch(`${URL}/functions/v1/uitruk_aggregaten`, {
+          method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SERVICE}` }, body: "{}",
+        });
+      } catch { /* best-effort: de dagelijkse run pakt het anders op */ }
+    }
     return json({ ok: true, capcodes: capList.length, nieuw, gepusht, concepten });
   }
 
