@@ -2512,6 +2512,8 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
   }
   document.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => start(b.dataset.lk));
   const sb = el('lk-sluit'); if(sb) sb.onclick = stop;
+  // Directe link (bijv. als live bureaubladachtergrond): ?lk=nbl | zhz | rr opent meteen de lichtkrant.
+  try{ const dl = new URLSearchParams(location.search).get('lk'); if(dl!=null) start(['nbl','zhz','rr'].includes(dl) ? dl : 'nbl'); }catch(e){}
   // Bediening met afstandsbediening/toetsenbord: pijltjes = focus verplaatsen, OK/Enter = kiezen,
   // 1/2/3 = brandweer/ambulance/politie aan-uit, Esc = sluiten.
   document.addEventListener('keydown', (e) => {
