@@ -1883,13 +1883,17 @@ function renderWedstrijden(){
   const derde   = data.filter(w => String(w.uitslag)==='3').length;
   const finales   = data.filter(w => String(w.soort||'').trim().toLowerCase()==='landelijk').length;
   const landelijk = data.filter(w => String(w.soort||'').trim().toLowerCase()==='landelijk' && String(w.uitslag)==='1').length;
+  // Gemiddeld per jaar: over de jaren waarin het archief wedstrijden bevat. Percentages t.o.v. alle wedstrijden.
+  const gemPerJaar = jaren.length ? (data.length / jaren.length).toLocaleString('nl-NL',{maximumFractionDigits:1}) : '–';
+  const pctW = n => data.length ? Math.round(n / data.length * 100) + '% van totaal' : '';
   const kpi = $('#wed-kpis');
   if(kpi){
     kpi.innerHTML = [
       ['Wedstrijden', data.length, 'in het archief'],
-      ['1e plaatsen', eersten, 'gewonnen', 'p1'],
-      ['2e plaatsen', tweede, 'zilver', 'p2'],
-      ['3e plaatsen', derde, 'brons', 'p3'],
+      ['Gem. per jaar', gemPerJaar, jaren.length ? `over ${jaren.length} jaar (${jaren[jaren.length-1]}–${jaren[0]})` : '–'],
+      ['1e plaatsen', eersten, `gewonnen · ${pctW(eersten)}`, 'p1'],
+      ['2e plaatsen', tweede, `zilver · ${pctW(tweede)}`, 'p2'],
+      ['3e plaatsen', derde, `brons · ${pctW(derde)}`, 'p3'],
       ['Landelijke finale', finales, 'keer gespeeld', 'finales'],
       ['Landskampioen', landelijk, 'landelijke titels', 'titels'],
     ].map(k=>`<div class="kaart kpi${k[3]?' kpi-klik':''}"${k[3]?` data-info="${k[3]}" role="button" tabindex="0"`:''}><div class="label">${esc(k[0])}</div><div class="waarde">${k[1]}</div><div class="sub">${esc(String(k[2]))}${k[3]?' <span class="kpi-meer">details ›</span>':''}</div></div>`).join('');

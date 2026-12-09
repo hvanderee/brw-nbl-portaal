@@ -914,3 +914,8 @@ tr.sync-rij td{background:#FFFBEF}
 /* Lichtkrant-knop in de kopbalk (achter de inlog); op mobiel alleen het icoon */
 .knop-licht.lk-kop{white-space:nowrap}
 @media (max-width:700px){ .lk-kop-t{display:none} .knop-licht.lk-kop{padding-left:10px;padding-right:10px} }
+
+/* Wedstrijden: 7 KPI's (desktop één rij; tablet 4+3; mobiel 2 per rij, laatste over de volle breedte) */
+#dash .r7{grid-template-columns:repeat(7,minmax(0,1fr))}
+@media (max-width:1200px){ #dash .r7{grid-template-columns:repeat(4,minmax(0,1fr))} #dash .r7>:last-child{grid-column:span 2} }
+@media (max-width:700px){ #dash .r7{grid-template-columns:repeat(2,minmax(0,1fr))} }
