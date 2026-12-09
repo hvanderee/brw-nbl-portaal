@@ -222,6 +222,7 @@ Deno.serve(async (req) => {
     const conceptCaps = new Set(capList.filter((c) => c.maakt_concept).map((c) => String(c.capcode))); // concept-uitruk aanmaken
 
     let nieuw = 0, gepusht = 0;
+    const nieuwInRonde = new Set<number>();
     const pushUitruk = new Map<string, { bericht: string; plaats: string | null }>();
     const conceptMap = new Map<string, { bericht: string; plaats: string | null; prio: number | null; ontv: string | null; pid: number }>();
 
@@ -252,8 +253,12 @@ Deno.serve(async (req) => {
           flex_bericht: String(m.flex_message ?? ""), prioriteit: prio, dienst,
           ontvangen_op: ontv, plaats, ruw: m,
         });
-        if (insErr) continue; // bestaat al (unique dashpatch_id) of fout -> overslaan
-        nieuw++;
+        // Eén P2000-bericht gaat vaak naar meerdere capcodes tegelijk (bijv. korpsalarm én kazernetechniek)
+        // met hetzelfde dashpatch_id. Het wordt maar één keer opgeslagen; staat het er al, dan beslissen we
+        // tóch per capcode over de concept-uitruk (die is zelf ontdubbeld op p2000_incident_id). Zo hangt het
+        // niet meer af van de volgorde waarin de capcodes worden uitgelezen.
+        if (!insErr) { nieuw++; nieuwInRonde.add(dpId); }
+        const nieuwBericht = nieuwInRonde.has(dpId);   // push alleen bij een bericht dat in deze ronde nieuw is
 
         // Verse, echte brandweeruitruk. Push: alleen capcodes met maakt_uitruk (korpsalarm).
         // Concept: capcodes met maakt_concept (korpsalarm én VEB). Beide ontdubbeld per incident.
@@ -261,7 +266,7 @@ Deno.serve(async (req) => {
         const echt = !isTest && vers && (dienst === "brandweer" || (prio != null && prio <= 2));
         if (echt) {
           const key = incId != null ? "i" + incId : "m" + dpId;
-          if (triggerCaps.has(cap) && !pushUitruk.has(key)) pushUitruk.set(key, { bericht, plaats });
+          if (nieuwBericht && triggerCaps.has(cap) && !pushUitruk.has(key)) pushUitruk.set(key, { bericht, plaats });
           if (conceptCaps.has(cap) && !conceptMap.has(key)) conceptMap.set(key, { bericht, plaats, prio, ontv, pid: incId ?? dpId });
         }
       }
