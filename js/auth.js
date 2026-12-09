@@ -1884,7 +1884,7 @@ function renderWedstrijden(){
   const finales   = data.filter(w => String(w.soort||'').trim().toLowerCase()==='landelijk').length;
   const landelijk = data.filter(w => String(w.soort||'').trim().toLowerCase()==='landelijk' && String(w.uitslag)==='1').length;
   // Gemiddeld per jaar: over de jaren waarin het archief wedstrijden bevat. Percentages t.o.v. alle wedstrijden.
-  const gemPerJaar = jaren.length ? (data.length / jaren.length).toLocaleString('nl-NL',{maximumFractionDigits:1}) : '–';
+  const gemPerJaar = jaren.length ? Math.round(data.length / jaren.length) : '–';
   const pctW = n => data.length ? Math.round(n / data.length * 100) + '% van totaal' : '';
   const kpi = $('#wed-kpis');
   if(kpi){
