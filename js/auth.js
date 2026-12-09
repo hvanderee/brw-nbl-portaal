@@ -292,6 +292,9 @@ async function laadAggregaten(){
     // uitruktijd, bezetting en opkomst per lid volgen pas na de synchronisatie. TS + VEB = 2 uitrukken.
     const C = Array.isArray(a.concepten) ? a.concepten : [];
     if(D) D.te_synchroniseren = C;
+    // Rood bolletje op het tabblad Mijn uitrukken zolang er uitrukken op synchronisatie wachten;
+    // verdwijnt vanzelf zodra VP ze geleverd heeft (dan levert de aggregatie ze niet meer als concept).
+    zetSyncBadge(C.length);
     if(D && C.length){
       const tel = c => (c.ts && c.veb) ? 2 : 1;
       // Kopieën maken: deze velden kunnen naar de opgehaalde payload verwijzen, die we niet willen wijzigen.
@@ -372,7 +375,21 @@ async function laadBeschikbaarheidUren(){
    openstaande pagina toont zo nooit een verouderde stand. Ververst ook meteen bij terugkeer op
    het tabblad. */
 let bezettingTimer = null;
+function zetSyncBadge(n){
+  const mb = $('#mijn-badge'); if(!mb) return;
+  mb.textContent = n > 9 ? '9+' : String(n); mb.hidden = !n;
+  mb.title = n ? `${n} ${n===1?'uitruk':'uitrukken'} nog te synchroniseren met Veiligheidspaspoort` : '';
+}
+// Alleen het aantal nog-te-synchroniseren uitrukken ophalen (licht), zodat het rode bolletje ook
+// verschijnt/verdwijnt terwijl het portaal open staat.
+async function verversSyncBadge(){
+  try{
+    const { data } = await supabase.from('uitruk_aggregaten').select('concepten:data->concepten').eq('id', 1).maybeSingle();
+    if(data) zetSyncBadge(Array.isArray(data.concepten) ? data.concepten.length : 0);
+  }catch(e){ /* laat de huidige stand staan */ }
+}
 async function herlaadBezetting(){
+  verversSyncBadge();
   await laadBezetting();
   if(window.NBLDash) window.NBLDash.teken();
 }
