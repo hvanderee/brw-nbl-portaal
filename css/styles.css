@@ -823,3 +823,24 @@ details.oef-rij[open]>summary .oef-chev{transform:rotate(90deg)}
 .sync-noot[hidden]{display:none}
 tr.sync-rij td{background:#FFFBEF}
 #dash .opk.opk-sync{background:#FFF4D6;border-color:#F1D27A;color:#8A6100;white-space:nowrap}
+
+/* Komende reserveringen: compacte lijst in één kaart */
+.kaz-lijstkaart{background:var(--white);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kaz-lijstkaart .kaz-rij{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:14px;background:none;border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:10px 14px}
+.kaz-lijstkaart .kaz-rij:first-child{border-top:0}
+.kaz-wanneer{flex:0 0 112px;min-width:0}
+.kaz-datum{font-weight:700;font-size:14px;color:var(--ink);white-space:nowrap}
+.kaz-uur{font-size:13px;color:var(--slate);margin-top:1px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kaz-lijstkaart .kaz-doel{font-size:14.5px;gap:6px}
+.kaz-lijstkaart .kaz-door{font-size:12.5px;margin-top:1px}
+.kaz-lijstkaart .kaz-act{flex:0 0 auto;display:flex;gap:6px;margin:0}
+.kaz-act .icoon{border:1px solid var(--line);background:#fff;border-radius:7px;width:30px;height:30px;display:grid;place-items:center;cursor:pointer;color:var(--slate);font-size:14px;line-height:1;padding:0}
+.kaz-act .icoon:hover{border-color:var(--slate);color:var(--ink)}
+@media (max-width:560px){
+  .kaz-lijstkaart .kaz-rij{flex-wrap:nowrap;gap:10px;padding:9px 12px}
+  .kaz-wanneer{flex-basis:86px}
+  .kaz-datum{font-size:13px}
+  .kaz-uur{font-size:12px}
+  .kaz-lijstkaart .kaz-act{flex-basis:auto;margin:0;gap:4px}
+  .kaz-act .icoon{width:28px;height:28px;font-size:13px}
+}

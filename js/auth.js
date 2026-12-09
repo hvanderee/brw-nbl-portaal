@@ -1454,26 +1454,27 @@ function renderKazerne(){
   const keys = [...new Set([...reserveringen.map(r=>r.datum), ...agKeys])].filter(k=>k>=grens).sort();
   keys.forEach(k=>{ const items=bezetOpDag(k).filter(x=>x.bron==='res'||x.bron==='agenda'); if(items.length) komend.push([k,items]); });
   if(!komend.length){ lijst.innerHTML = '<div class="kaart" style="color:var(--slate)">Nog geen reserveringen. Tik op een dag of op “+ Reserveren”.</div>'; return; }
-  lijst.innerHTML = komend.slice(0,40).map(([k,items])=>{
+  // Compacte lijst: per regel datum + tijd links, wat/wie in het midden, acties rechts (ook op mobiel).
+  const rijenHtml = [];
+  for(const [k,items] of komend.slice(0,40)){
     const d = new Date(k+'T00:00:00');
-    const kop = `${KAZ_DAG[d.getDay()]} ${d.getDate()} ${AG_MND[d.getMonth()+1]}`;
-    const rijen = items.map(x=>{
+    const datum = d.toLocaleDateString('nl-NL',{weekday:'short', day:'numeric', month:'short'}).replace('.', '');
+    for(const x of items){
       const tijd = x.hele_dag ? 'Hele dag' : (x.eind?`${x.start}–${x.eind}`:x.start);
       const mag = x.bron==='res' && (String(x.door_id)===String(mijnUserId) || rolHuidig==='beheerder');
-      const del = mag ? `<button class="icoon" data-resedit="${x.id}" title="Bewerken">✎</button><button class="icoon" data-resdel="${x.id}" title="Verwijderen">🗑</button>` : '';
-      const tag = x.bron==='agenda' ? '<span class="kaz-tag">agenda</span>' : '';
+      const act = mag ? `<button class="icoon" data-resedit="${x.id}" title="Bewerken" aria-label="Bewerken">✎</button><button class="icoon" data-resdel="${x.id}" title="Verwijderen" aria-label="Verwijderen">🗑</button>` : '';
+      const tag = '';   // 'Uit de agenda' staat al in de tweede regel
       const door = x.bron==='res'
-        ? 'Gereserveerd door '+esc(x.door||'lid') + (x.opmerking?' · '+esc(x.opmerking):'')
+        ? 'door '+esc(x.door||'lid') + (x.opmerking?' · '+esc(x.opmerking):'')
         : 'Uit de agenda' + (x.opmerking?' · '+esc(x.opmerking):'');
-      return `<div class="kaz-rij">
-        <div class="kaz-tijd">${esc(tijd)}</div>
-        <div class="kaz-wat"><div class="kaz-doel">${esc(x.titel)} ${tag}</div>
-          <div class="kaz-door">${door}</div></div>
-        <div class="kaz-act">${del}</div>
-      </div>`;
-    }).join('');
-    return `<div class="kaz-dag"><div class="kaz-dagkop">${kop}</div>${rijen}</div>`;
-  }).join('');
+      rijenHtml.push(`<div class="kaz-rij">
+        <div class="kaz-wanneer"><div class="kaz-datum">${esc(datum)}</div><div class="kaz-uur">${esc(tijd)}</div></div>
+        <div class="kaz-wat"><div class="kaz-doel"><span>${esc(x.titel)}</span>${tag}</div><div class="kaz-door">${door}</div></div>
+        ${act?`<div class="kaz-act">${act}</div>`:''}
+      </div>`);
+    }
+  }
+  lijst.innerHTML = `<div class="kaz-lijstkaart">${rijenHtml.join('')}</div>`;
   lijst.querySelectorAll('[data-resedit]').forEach(b=> b.onclick = ()=> openResForm(Number(b.dataset.resedit), null));
   lijst.querySelectorAll('[data-resdel]').forEach(b=> b.onclick = ()=> verwijderReservering(Number(b.dataset.resdel)));
 }
