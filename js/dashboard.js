@@ -532,7 +532,7 @@ function renderMijn(rows, corr){
       <td>${nlDatKort(c.datum)}<span class="pct">${esc(c.tijd||"")}</span></td>
       <td><span class="prio ${esc(c.prio)}">${esc(c.prio)}</span></td>
       <td>${esc(c.melding||"Alarmering")}${c.ts&&c.veb?' <span class="kw">TS + VEB</span>':c.veb?' <span class="kw">VEB</span>':''}</td>
-      <td>${c.plaats?esc(c.plaats):'<span class="dim">–</span>'}</td>
+      <td>${c.straat?esc(c.straat):(c.plaats?"":'<span class="dim">–</span>')}${c.straat&&c.plaats?`<span class="pct">${esc(c.plaats)}</span>`:(c.plaats?esc(c.plaats):"")}</td>
       <td>${SYNCPIL}</td>
       <td class="r">${SYNCPIL}</td>
     </tr>`).join("");

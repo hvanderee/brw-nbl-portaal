@@ -241,7 +241,7 @@ async function laadAggregaten(){
     if(!a.meta || !a.meta.n_uitrukken || !(a.leden && a.leden.length)) return;
     const B = window.NBL_BESCHIKBAARHEID, D = window.NBL_DATA;
     // Bij herladen eerst terug naar de basisstand, zodat nog-te-synchroniseren uitrukken nooit dubbel tellen.
-    const SYNCVELDEN = ['uitrukken_per_maand','prioriteit','dagdeel','plaatsen','recente_uitrukken','uitrukken_per_jaar'];
+    const SYNCVELDEN = ['uitrukken_per_maand','prioriteit','dagdeel','plaatsen','recente_uitrukken','uitrukken_per_jaar','meldingstypen','meldingstypen_groepen'];
     if(D){
       if(!window.__nblSyncBasis){ window.__nblSyncBasis = {}; for(const k of SYNCVELDEN) if(D[k]!==undefined) window.__nblSyncBasis[k] = JSON.parse(JSON.stringify(D[k])); }
       else for(const k of SYNCVELDEN) if(window.__nblSyncBasis[k]!==undefined) D[k] = JSON.parse(JSON.stringify(window.__nblSyncBasis[k]));
@@ -298,7 +298,7 @@ async function laadAggregaten(){
     if(D && C.length){
       const tel = c => (c.ts && c.veb) ? 2 : 1;
       // Kopieën maken: deze velden kunnen naar de opgehaalde payload verwijzen, die we niet willen wijzigen.
-      for(const k of ['prioriteit','dagdeel','plaatsen']) if(D[k]) D[k] = JSON.parse(JSON.stringify(D[k]));
+      for(const k of ['prioriteit','dagdeel','plaatsen','meldingstypen','meldingstypen_groepen']) if(D[k]) D[k] = JSON.parse(JSON.stringify(D[k]));
       const dj = D.uitrukken_per_maand && D.uitrukken_per_maand.dit_jaar;
       const plus = (rijen, sleutel, n) => { if(!Array.isArray(rijen)) return; const r = rijen.find(x=>x[0]===sleutel); if(r) r[1] = (r[1]||0) + n; else rijen.push([sleutel, n]); };
       let totaal = 0;
@@ -306,6 +306,17 @@ async function laadAggregaten(){
         const n = tel(c); totaal += n;
         if(dj && c.maand) dj[c.maand-1] = (dj[c.maand-1]||0) + n;
         plus(D.prioriteit, c.prio, n);
+        // Meldingstype (afgeleid uit de P2000-tekst), zodat de meldingstypen optellen tot het totaal.
+        const hoofd = c.type || 'Overig', sub = c.sub || 'Overig';
+        plus(D.meldingstypen, hoofd, n);
+        if(Array.isArray(D.meldingstypen_groepen)){
+          let g = D.meldingstypen_groepen.find(x=>x.hoofd===hoofd);
+          if(!g){ g = { hoofd, totaal:0, subs:[] }; D.meldingstypen_groepen.push(g); }
+          g.totaal += n;
+          const sb = g.subs.find(x=>x.label===sub); if(sb) sb.n += n; else g.subs.push({ label:sub, n });
+          g.subs.sort((x,y)=> x.label==='Overig' ? 1 : y.label==='Overig' ? -1 : y.n-x.n);
+          D.meldingstypen_groepen.sort((x,y)=> x.hoofd==='Overig' ? 1 : y.hoofd==='Overig' ? -1 : y.totaal-x.totaal);
+        }
         plus(D.dagdeel, c.dagdeel, n);
         if(Array.isArray(D.plaatsen)){
           const naam = c.plaats || 'Onbekend';
@@ -321,7 +332,8 @@ async function laadAggregaten(){
         const rij = D.uitrukken_per_jaar.find(x=>x[0]===jr); if(rij) rij[1] += totaal; else D.uitrukken_per_jaar.push([jr, totaal]);
       }
       if(Array.isArray(D.recente_uitrukken)){
-        const sync = C.map(c => [c.datum, c.tijd, c.prio, (c.melding||'Alarmering') + (c.plaats?` · ${c.plaats}`:'') + (c.ts&&c.veb?' (TS + VEB)':c.veb?' (VEB)':''), 'SYNC', 'SYNC', true]);
+        const sync = C.map(c => { const loc = [c.straat, c.plaats].filter(Boolean).join(', ');
+          return [c.datum, c.tijd, c.prio, (c.melding||'Alarmering') + (loc?` · ${loc}`:'') + (c.ts&&c.veb?' (TS + VEB)':c.veb?' (VEB)':''), 'SYNC', 'SYNC', true]; });
         D.recente_uitrukken = sync.concat(D.recente_uitrukken)
           .sort((x,y)=> (String(y[0])+String(y[1])).localeCompare(String(x[0])+String(x[1]))).slice(0, 8);
       }

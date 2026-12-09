@@ -297,7 +297,11 @@ Deno.serve(async (req) => {
       return (isFinite(m) && m >= 0 && m <= 60) ? m : null;
     };
 
-    type PInc = { begin_op: string; p1: boolean; type: string; sub: string | null; crew: number; uitruk_min: number | null; bron: "ts" | "veb" | null; reanim: boolean; plaats: string | null; straat: string | null; ts: boolean; veb: boolean; hand: boolean };
+    type PInc = { begin_op: string; w?: number; p1: boolean; type: string; sub: string | null; crew: number; uitruk_min: number | null; bron: "ts" | "veb" | null; reanim: boolean; plaats: string | null; straat: string | null; ts: boolean; veb: boolean; hand: boolean };
+    // Teldefinitie: één voertuig-inzet = één uitruk. Een incident met TS én VEB telt dus 2× — ook in de
+    // meldingstypen, zodat die optellen tot hetzelfde totaal als de rest.
+    const voertuigenPerGid = new Map<number, number>();
+    for (const r of refRows) if (r.gid != null) voertuigenPerGid.set(r.gid, (voertuigenPerGid.get(r.gid) ?? 0) + 1);
     const pins: PInc[] = [];
     for (const gid of ploegGids) {
       const i = incById.get(gid); if (!i) continue;
@@ -315,7 +319,7 @@ Deno.serve(async (req) => {
       const seat = tsE ? tsE.id : (vebE ? vebE.id : null);
       const crew = seat != null ? new Set(uit.filter((o) => Number(o.eenheid_id) === Number(seat)).map((o) => o.user_id)).size : 0;
       const vpHoofd = normType(i.classificatie);
-      pins.push({ begin_op: i.begin_op, p1: isP1(i), type: vpHoofd, sub: mooiSub(vpHoofd, i.sub_classificatie), crew, uitruk_min: um, bron, reanim: /reanim/i.test(String(i.classificatie ?? "")), plaats: i.city_name, straat: i.street_full, ts: !!tsE, veb: !!vebE, hand: false });
+      pins.push({ begin_op: i.begin_op, w: voertuigenPerGid.get(gid) ?? 1, p1: isP1(i), type: vpHoofd, sub: mooiSub(vpHoofd, i.sub_classificatie), crew, uitruk_min: um, bron, reanim: /reanim/i.test(String(i.classificatie ?? "")), plaats: i.city_name, straat: i.street_full, ts: !!tsE, veb: !!vebE, hand: false });
     }
     for (const hid of ploegHids) {
       const h = handById.get(hid); if (!h) continue;
@@ -370,7 +374,7 @@ Deno.serve(async (req) => {
 
     // Meldingstypen: vaste categorieënset (normType), op aantal gesorteerd met "Overig" altijd onderaan.
     const typeTel: Record<string, number> = {};
-    for (const p of pins) typeTel[p.type] = (typeTel[p.type] || 0) + 1;
+    for (const p of pins) typeTel[p.type] = (typeTel[p.type] || 0) + (p.w ?? 1);
     const meldingstypen = Object.entries(typeTel).sort((a, b) =>
       a[0] === "Overig" ? 1 : b[0] === "Overig" ? -1 : b[1] - a[1]
     );
@@ -381,9 +385,9 @@ Deno.serve(async (req) => {
     const grp: Record<string, { totaal: number; subs: Record<string, number> }> = {};
     for (const p of pins) {
       const g = grp[p.type] ?? (grp[p.type] = { totaal: 0, subs: {} });
-      g.totaal++;
+      g.totaal += (p.w ?? 1);
       const sub = p.sub || "Overig";
-      g.subs[sub] = (g.subs[sub] || 0) + 1;
+      g.subs[sub] = (g.subs[sub] || 0) + (p.w ?? 1);
     }
     const meldingstypen_groepen = Object.entries(grp)
       .map(([hoofd, g]) => {
@@ -471,6 +475,17 @@ Deno.serve(async (req) => {
       if (plaats) t = t.replace(new RegExp("\\s*" + plaats.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$", "i"), "");
       return t.trim() || txt.trim();
     };
+    // P2000 levert de straat niet apart: we halen hem uit het eind van de tekst (…straat/weg/dijk/…, evt. huisnr.).
+    const STRAAT_RE = /((?:(?:Oude|Nieuwe|Lange|Korte|Hoge|Lage|Grote|Kleine|Burgemeester|Burg\.|Dr\.|Prins|Koningin|Sint|St\.)\s+)?[A-Za-zÀ-ÿ'.-]*(?:straat|straatje|weg|laan|dijk|dijkje|kade|plein|singel|pad|dreef|hof|gracht|steeg|markt|baan|wal|dam|haven|park|veld|erf|zoom|ring|plantsoen|boulevard|polder|kreek|vliet|weide|akker|hoek|kanaal)(?:\s+\d+[a-zA-Z]?)?)\s*$/i;
+    const splitStraat = (t: string) => { const m = t.match(STRAAT_RE); return m && (m.index ?? 0) > 0 ? { melding: t.slice(0, m.index).trim(), straat: m[1].trim() } : { melding: t, straat: null as string | null }; };
+    const conceptSub = (t: string, hoofd: string): string | null => {
+      const s = t.toLowerCase();
+      if (hoofd === "Brand") { if (/schoorsteen/.test(s)) return "Schoorsteenbrand"; if (/woning|gebouw|pand|bedrijf|schuur|loods/.test(s)) return "Gebouwbrand"; if (/voertuig|auto|vrachtwagen|\bbus\b/.test(s)) return "Voertuigbrand"; if (/buiten|berm|container|afval|riet|gras|bos/.test(s)) return "Buitenbrand"; if (/schip|boot|vaartuig/.test(s)) return "Scheepsbrand"; }
+      if (hoofd === "Alarm") { if (/oms|automatisch|brandmeld/.test(s)) return "Automatische melding (OMS)"; if (/luid|optisch/.test(s)) return "Luid/optisch alarm"; }
+      if (hoofd === "Gezondheid" && /reanim|\baed\b/.test(s)) return "Reanimatie/AED";
+      if (hoofd === "Ongeval" && /verkeer|aanrijd|wegvervoer/.test(s)) return "Verkeersongeval";
+      return null;
+    };
     const concepten = (handInc as Array<Record<string, unknown>>)
       .filter((h) => h.concept && h.begin_op && jaarVan(String(h.begin_op)) === JAAR && !handDubbel(h.begin_op)
         && !handTijden.some((x) => Math.abs(x - Date.parse(String(h.begin_op))) <= 2 * 3600 * 1000))
@@ -485,7 +500,8 @@ Deno.serve(async (req) => {
           tijd: new Intl.DateTimeFormat("nl-NL", { timeZone: AMS, hour: "2-digit", minute: "2-digit", hour12: false }).format(d),
           maand: deelParts(iso).maand, dagdeel: dagdeel(iso),
           prio: Number(h.prioriteit) === 1 ? "P1" : "P2",
-          melding: schoon(String(h.melding ?? ""), plaats), plaats: plaats || null, ts, veb,
+          ...splitStraat(schoon(String(h.melding ?? ""), plaats)), plaats: plaats || null, ts, veb,
+          type: normType(String(h.melding ?? "")), sub: conceptSub(String(h.melding ?? ""), normType(String(h.melding ?? ""))),
         };
       })
       .sort((a, b) => (b.datum + b.tijd).localeCompare(a.datum + a.tijd));
