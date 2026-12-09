@@ -431,7 +431,7 @@ Deno.serve(async (req) => {
     const gapTotVP = (t: number) => vpTijden.length ? Math.min(...vpTijden.map((x) => Math.abs(x - t))) : Infinity;
     const nodig = Math.max(0, n - vpCount);
     handInc
-      .filter((h) => jaarVan(String(h.begin_op)) === JAAR)
+      .filter((h) => !h.concept && jaarVan(String(h.begin_op)) === JAAR)   // concepten telt het portaal zelf apart
       .map((h) => ({ h, gap: gapTotVP(new Date(String(h.begin_op)).getTime()) }))
       .sort((a, b) => b.gap - a.gap)
       .slice(0, nodig)
