@@ -19,7 +19,7 @@ const AMS = "Europe/Amsterdam";
 // vanzelf het nieuwe jaar telt en het vorige jaar als vergelijking blijft staan. NBL_JAAR overschrijft.
 const JAAR = Number(Deno.env.get("NBL_JAAR") ?? new Intl.DateTimeFormat("en", { timeZone: AMS, year: "numeric" }).format(new Date()));
 
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
 const RANG: Record<number, number> = { 3: 3, 4: 2, 1: 1 };
