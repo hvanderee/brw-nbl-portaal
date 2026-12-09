@@ -1902,6 +1902,17 @@ function renderWedstrijden(){
       el.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openWedInfo(el.dataset.info); } };
     });
   }
+  // Aantallen per soort wedstrijd (balkjes, grootste eerst)
+  const ws = $('#wed-soorten');
+  if(ws){
+    const tel = {};
+    data.forEach(w => { const k = String(w.soort||'').trim() || 'Onbekend'; tel[k] = (tel[k]||0) + 1; });
+    const rij = Object.entries(tel).sort((a,b)=>b[1]-a[1]);
+    const mx = Math.max(1, ...rij.map(r=>r[1]));
+    ws.innerHTML = `<div class="ws-kop"><h3>Per soort wedstrijd</h3><span class="ws-tot">${data.length} totaal</span></div><div class="ws-lijst">` +
+      rij.map(([k,n]) => `<div class="ws-rij"><span class="ws-nm">${esc(k)}</span><span class="ws-balk"><i style="width:${(n/mx*100).toFixed(1)}%"></i></span><span class="ws-n">${n}<small>${data.length?Math.round(n/data.length*100):0}%</small></span></div>`).join('') + '</div>';
+    ws.hidden = !rij.length;
+  }
   const bron = $('#wed-bron'); if(bron) bron.textContent = jaren.length ? `archief ${jaren[jaren.length-1]}–${jaren[0]}` : '';
 
   // --- Top 3 spelers + meest ingevulde rol ---
