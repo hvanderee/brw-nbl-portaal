@@ -279,6 +279,8 @@ async function laadAggregaten(){
       if(P.vorig_per_maand && P.vorig_per_maand.some(v=>v) && D.uitrukken_per_maand){
         D.uitrukken_per_maand.vorig_jaar = P.vorig_per_maand;
       }
+      // Zelfde periode t/m vandaag (server rekent op kalenderdag); zonder dit valt het KPI terug op hele maanden.
+      D.vorig_tot_vandaag = (typeof P.vorig_tot_vandaag==='number') ? P.vorig_tot_vandaag : null;
       // Meerjaren: lopend jaar live; vorig jaar bevriezen op zijn live-eindstand zodra beschikbaar.
       if(Array.isArray(D.uitrukken_per_jaar)){
         const zet = (jr, n) => { if(n==null) return; const rij = D.uitrukken_per_jaar.find(x=>x[0]===jr); if(rij) rij[1]=n; else D.uitrukken_per_jaar.push([jr,n]); };

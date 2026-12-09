@@ -78,8 +78,18 @@ function teken(){
   const dj=D.uitrukken_per_maand.dit_jaar, vj=D.uitrukken_per_maand.vorig_jaar, n=dj.filter(v=>v!=null).length;
   const tot=dj.reduce((a,v)=>a+(v||0),0), vtot=vj.slice(0,n).reduce((a,v)=>a+v,0);
   const tijden=D.uitruktijd_per_maand.filter(v=>v!=null), gem=tijden.reduce((a,v)=>a+v,0)/tijden.length;
+  // Vergelijking met vorig jaar: absoluut verschil + percentage. Met D.vorig_tot_vandaag (server) exact
+  // t/m dezelfde kalenderdag; anders op hele maanden (dan staat er "zelfde maanden").
+  function vergelijkTekst(nu, vorigMaanden){
+    const exact = typeof D.vorig_tot_vandaag==='number';
+    const v = exact ? D.vorig_tot_vandaag : vorigMaanden, vj = D.jaar-1, d = nu - v;
+    const pct = v>0 ? ` (${d>=0?"+":"−"}${Math.abs(Math.round(d/v*100))}%)` : "";
+    const nuD = new Date(); const dag = nuD.toLocaleDateString('nl-NL',{day:'numeric',month:'short'}).replace('.','');
+    const periode = exact ? `1 jan – ${dag} ${vj}` : `zelfde maanden ${vj}`;
+    return `${d>=0?"+":"−"}${Math.abs(d)}${pct} t.o.v. ${periode}`;
+  }
   const kpis=[
-    ["Uitrukken "+D.jaar, tot, `${tot>=vtot?"+":"−"}${Math.abs(tot-vtot)} t.o.v. zelfde periode ${D.jaar-1}`
+    ["Uitrukken "+D.jaar, tot, vergelijkTekst(tot, vtot)
       + ((D.te_synchroniseren||[]).length ? `<br><span class="sync-label">${D.te_synchroniseren.length} nog te synchroniseren</span>` : "")],
     ["Gem. uitruktijd (P1)", fmtMin(gem), `P1-streefwaarde ${fmtMin(D.norm.uitruktijd_min)} · excl. reanimatie`],
     (nt

@@ -455,6 +455,9 @@ Deno.serve(async (req) => {
     const vorig_per_maand = Array(12).fill(0);
     for (const r of vorigInc) vorig_per_maand[deelParts(r.inc.begin_op).maand - 1]++;
     const jaar_vorig = vorigInc.length;
+    // Zelfde periode vorig jaar: t/m dezelfde kalenderdag (Amsterdam), zelfde telling als vorig_per_maand.
+    const mmddNu = vandaagISO.slice(5, 10);
+    const vorig_tot_vandaag = vorigInc.filter((r) => new Intl.DateTimeFormat("sv-SE", { timeZone: AMS, month: "2-digit", day: "2-digit" }).format(new Date(r.inc.begin_op)) <= mmddNu).length;
 
     // ===== Nog te synchroniseren: concept-uitrukken (automatisch uit P2000) die VP en Beheer nog niet
     // hebben. Die tonen we wél in het portaal (telling, maand, prio, dagdeel, plaats, recente uitrukken),
@@ -511,7 +514,7 @@ Deno.serve(async (req) => {
       prioriteit: [["P1", meta.n_prio1], ["P2", meta.n_prio2]],
       dagdeel: [["Ochtend", dd.Ochtend], ["Middag", dd.Middag], ["Avond", dd.Avond], ["Nacht", dd.Nacht]],
       uitruktijd_per_maand, uitruktijd_spreiding, opkomst, meldingstypen, meldingstypen_groepen, recente_uitrukken, plaatsen,
-      jaar_huidig: n, vorig_per_maand, jaar_vorig, vorig_jaar: VORIG,
+      jaar_huidig: n, vorig_per_maand, jaar_vorig, vorig_jaar: VORIG, vorig_tot_vandaag, vandaag: vandaagISO,
     };
 
     // Veiligheid: nooit lege cijfers wegschrijven (zou de goede cijfers in het portaal overschrijven).
