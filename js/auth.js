@@ -1885,18 +1885,18 @@ function renderWedstrijden(){
   const landelijk = data.filter(w => String(w.soort||'').trim().toLowerCase()==='landelijk' && String(w.uitslag)==='1').length;
   // Gemiddeld per jaar: over de jaren waarin het archief wedstrijden bevat. Percentages t.o.v. alle wedstrijden.
   const gemPerJaar = jaren.length ? Math.round(data.length / jaren.length) : '–';
-  const pctW = n => data.length ? Math.round(n / data.length * 100) + '% van totaal' : '';
+  const pctW = n => data.length ? Math.round(n / data.length * 100) + '%' : '';
   const kpi = $('#wed-kpis');
   if(kpi){
     kpi.innerHTML = [
       ['Wedstrijden', data.length, 'in het archief'],
-      ['Gem. per jaar', gemPerJaar, jaren.length ? `over ${jaren.length} jaar (${jaren[jaren.length-1]}–${jaren[0]})` : '–'],
-      ['1e plaatsen', eersten, `gewonnen · ${pctW(eersten)}`, 'p1'],
-      ['2e plaatsen', tweede, `zilver · ${pctW(tweede)}`, 'p2'],
-      ['3e plaatsen', derde, `brons · ${pctW(derde)}`, 'p3'],
-      ['Landelijke finale', finales, 'keer gespeeld', 'finales'],
-      ['Landskampioen', landelijk, 'landelijke titels', 'titels'],
-    ].map(k=>`<div class="kaart kpi${k[3]?' kpi-klik':''}"${k[3]?` data-info="${k[3]}" role="button" tabindex="0"`:''}><div class="label">${esc(k[0])}</div><div class="waarde">${k[1]}</div><div class="sub">${esc(String(k[2]))}${k[3]?' <span class="kpi-meer">details ›</span>':''}</div></div>`).join('');
+      ['Gem. per jaar', gemPerJaar, jaren.length ? `${jaren[jaren.length-1]}–${jaren[0]}` : '–'],
+      ['1e plaatsen', eersten, 'gewonnen', 'p1', pctW(eersten)],
+      ['2e plaatsen', tweede, 'zilver', 'p2', pctW(tweede)],
+      ['3e plaatsen', derde, 'brons', 'p3', pctW(derde)],
+      ['Finales', finales, 'landelijk', 'finales'],
+      ['Landskampioen', landelijk, 'titels', 'titels'],
+    ].map(k=>`<div class="kaart kpi${k[3]?' kpi-klik':''}"${k[3]?` data-info="${k[3]}" role="button" tabindex="0"`:''}><div class="label">${esc(k[0])}</div><div class="waarde">${k[1]}${k[4]?`<span class="wed-pct">${k[4]}</span>`:''}</div><div class="sub">${esc(String(k[2]))}${k[3]?' <span class="kpi-meer">details ›</span>':''}</div></div>`).join('');
     kpi.querySelectorAll('[data-info]').forEach(el => {
       el.onclick = () => openWedInfo(el.dataset.info);
       el.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openWedInfo(el.dataset.info); } };
@@ -1909,8 +1909,8 @@ function renderWedstrijden(){
     data.forEach(w => { const k = String(w.soort||'').trim() || 'Onbekend'; tel[k] = (tel[k]||0) + 1; });
     const rij = Object.entries(tel).sort((a,b)=>b[1]-a[1]);
     const mx = Math.max(1, ...rij.map(r=>r[1]));
-    ws.innerHTML = `<div class="ws-kop"><h3>Per soort wedstrijd</h3><span class="ws-tot">${data.length} totaal</span></div><div class="ws-lijst">` +
-      rij.map(([k,n]) => `<div class="ws-rij"><span class="ws-nm">${esc(k)}</span><span class="ws-balk"><i style="width:${(n/mx*100).toFixed(1)}%"></i></span><span class="ws-n">${n}<small>${data.length?Math.round(n/data.length*100):0}%</small></span></div>`).join('') + '</div>';
+    ws.innerHTML = `<div class="sw-kop"><h3>Per soort wedstrijd</h3><span class="sw-tot">${data.length} totaal</span></div><div class="sw-lijst">` +
+      rij.map(([k,n]) => `<div class="sw-rij"><span class="sw-nm">${esc(k)}</span><span class="sw-balk"><i style="width:${(n/mx*100).toFixed(1)}%"></i></span><span class="sw-n">${n}<small>${data.length?Math.round(n/data.length*100):0}%</small></span></div>`).join('') + '</div>';
     ws.hidden = !rij.length;
   }
   const bron = $('#wed-bron'); if(bron) bron.textContent = jaren.length ? `archief ${jaren[jaren.length-1]}–${jaren[0]}` : '';
