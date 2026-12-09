@@ -1890,7 +1890,7 @@ function renderWedstrijden(){
   if(kpi){
     kpi.innerHTML = [
       ['Wedstrijden', data.length, 'in het archief'],
-      ['Gem. per jaar', gemPerJaar, jaren.length ? `${jaren[jaren.length-1]}–${jaren[0]}` : '–'],
+      ['Gem. per jaar', gemPerJaar, jaren.length ? `${jaren[jaren.length-1]}–${jaren[0]}` : '–', 'jaren'],
       ['1e plaatsen', eersten, 'gewonnen', 'p1', pctW(eersten)],
       ['2e plaatsen', tweede, 'zilver', 'p2', pctW(tweede)],
       ['3e plaatsen', derde, 'brons', 'p3', pctW(derde)],
@@ -2084,7 +2084,28 @@ bind('#wm-annuleer','click', sluitWedForm);
 bind('#overlay-wed','click', e => { if(e.target === $('#overlay-wed')) sluitWedForm(); });
 
 /* --- KPI-info: landelijke finales / titels --- */
+// Detail achter KPI 'Gem. per jaar': staafjes per jaar + lijst per jaar (nieuwste boven) met podiumplekken.
+function openWedJaren(){
+  const perJ = {};
+  wedstrijden.forEach(w => { const j = (w.datum||'').slice(0,4); if(!j) return; const r = perJ[j] || (perJ[j] = { n:0, p1:0, p2:0, p3:0 }); r.n++; const u = String(w.uitslag); if(u==='1') r.p1++; else if(u==='2') r.p2++; else if(u==='3') r.p3++; });
+  const js = Object.keys(perJ).map(Number).sort((a,b)=>a-b);
+  if(!js.length) return;
+  const van = js[0], tot = js[js.length-1], mx = Math.max(...js.map(j=>perJ[j].n));
+  const beste = js.slice().sort((a,b)=> perJ[b].n-perJ[a].n || b-a)[0];
+  let bars = '';
+  for(let j = van; j <= tot; j++){
+    const n = perJ[j] ? perJ[j].n : 0, lab = (j%5===0 || (j===van && j%5<4) || (j===tot && j%5>1));
+    bars += `<div class="wj-k" title="${j}: ${n} wedstrijd${n===1?'':'en'}"><span class="wj-n">${n||''}</span><span class="wj-b" style="height:${n ? `max(3px, calc((100% - 30px) * ${(n/mx).toFixed(3)}))` : '0'}"></span><span class="wj-j">${lab ? "'"+String(j).slice(2) : ''}</span></div>`;
+  }
+  const rijen = js.slice().reverse().map(j => { const r = perJ[j]; const pod = [r.p1?`🥇${r.p1}`:'', r.p2?`🥈${r.p2}`:'', r.p3?`🥉${r.p3}`:''].filter(Boolean).join(' ');
+    return `<div class="wj-rij"><span class="wj-jaar">${j}</span><span class="wj-aant">${r.n} wedstrijd${r.n===1?'':'en'}</span><span class="wj-pod">${pod}</span></div>`; }).join('');
+  $('#wi-titel').textContent = 'Wedstrijden per jaar';
+  $('#wi-sub').textContent = `Gemiddeld ${Math.round(wedstrijden.length/js.length)} per jaar over ${js.length} jaar (${van}–${tot}). Meeste: ${perJ[beste].n} in ${beste}.`;
+  $('#wi-body').innerHTML = `<div class="wj-graf">${bars}</div><div class="wj-lijst">${rijen}</div>`;
+  $('#overlay-wedinfo').hidden = false;
+}
 function openWedInfo(key){
+  if(key === 'jaren'){ openWedJaren(); return; }
   const isLand = w => String(w.soort||'').trim().toLowerCase()==='landelijk';
   const finales = wedstrijden.filter(isLand);
   const titels = finales.filter(w => String(w.uitslag)==='1');
