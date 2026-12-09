@@ -1973,17 +1973,18 @@ function renderWedstrijden(){
     const uitslag = (w.uitslag===null || w.uitslag===undefined || w.uitslag==='') ? '–'
       : (n!==null ? `${med?med+' ':''}${n}e` : esc(String(w.uitslag)));
     const pl = Array.isArray(w.ploeg) ? w.ploeg.filter(Boolean) : [];
-    const ploeg = pl.length ? `<div class="wed-ploeg">${pl.map(naam=>`<span class="wed-naam">${esc(naam)}</span>`).join('')}</div>` : '–';
-    const acties = magBeheer ? `<button class="knop-rand" data-wedit="${w.id}">Bewerken</button>` : '';
+    // Compact: ploeg als één doorlopende regel namen i.p.v. losse labels onder elkaar.
+    const ploeg = pl.length ? `<span class="wed-ploegtekst">${pl.map(esc).join('<span class="sc"> · </span>')}</span>` : '<span class="dim">–</span>';
+    const acties = magBeheer ? `<button class="icoon wed-edit" data-wedit="${w.id}" title="Bewerken" aria-label="Bewerken">✎</button>` : '';
     const kampioen = String(w.soort||'').trim().toLowerCase()==='landelijk' && String(w.uitslag)==='1';
     return `<tr class="${kampioen?'wed-kampioen':''}" title="${kampioen?'Landskampioen':''}">
-      <td style="white-space:nowrap">${kampioen?'🏆 ':''}${esc(dt)}</td>
-      <td>${esc(w.plaats||'')}${w.foto_url?` <button type="button" class="wed-foto-knop" data-beeld="${esc(w.foto_url)}" title="Ploegfoto bekijken" aria-label="Ploegfoto bekijken">📷</button>`:''}</td>
-      <td>${esc(w.klasse||'')}</td>
-      <td>${esc(w.soort||'')}</td>
-      <td class="r" style="white-space:nowrap">${uitslag}</td>
-      <td>${ploeg}</td>
-      <td class="r">${acties}</td>
+      <td class="wd-datum">${kampioen?'🏆 ':''}${esc(dt)}</td>
+      <td class="wd-plaats">${esc(w.plaats||'')}${w.foto_url?` <button type="button" class="wed-foto-knop" data-beeld="${esc(w.foto_url)}" title="Ploegfoto bekijken" aria-label="Ploegfoto bekijken">📷</button>`:''}</td>
+      <td class="wd-klasse">${esc(w.klasse||'')}</td>
+      <td class="wd-soort">${esc(w.soort||'')}</td>
+      <td class="r wd-uitslag">${uitslag}</td>
+      <td class="wd-ploeg">${ploeg}</td>
+      <td class="r wd-act">${acties}</td>
     </tr>`;
   }).join('');
   body.querySelectorAll('[data-wedit]').forEach(b => b.onclick = () => openWedForm(Number(b.dataset.wedit)));

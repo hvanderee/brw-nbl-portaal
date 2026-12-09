@@ -844,3 +844,35 @@ tr.sync-rij td{background:#FFFBEF}
   .kaz-lijstkaart .kaz-act{flex-basis:auto;margin:0;gap:4px}
   .kaz-act .icoon{width:28px;height:28px;font-size:13px}
 }
+
+/* Wedstrijden: compacte tabel; op mobiel elke wedstrijd als compact blok (geen horizontaal slepen) */
+#app #wed-tabel td{padding:9px 12px;vertical-align:top}
+#app #wed-tabel th{padding:11px 12px}
+#app #wed-tabel td.wd-ploeg{white-space:normal;min-width:220px;max-width:340px}
+.wed-ploegtekst{font-size:12.5px;color:var(--slate);line-height:1.45}
+.wed-ploegtekst .sc{color:var(--line)}
+#wed-tabel .wed-edit{border:1px solid var(--line);background:#fff;border-radius:7px;width:30px;height:30px;display:inline-grid;place-items:center;cursor:pointer;color:var(--slate);font-size:14px;line-height:1;padding:0}
+#wed-tabel .wed-edit:hover{border-color:var(--slate);color:var(--ink)}
+@media (max-width:700px){
+  #wed-tabel{display:block}
+  #wed-tabel thead{display:none}
+  #wed-tabel tbody{display:block}
+  #app #wed-tabel tbody tr{display:grid;grid-template-columns:max-content 1fr auto auto;grid-template-areas:
+      "datum datum uitslag act" "plaats plaats plaats plaats" "klasse soort soort soort" "ploeg ploeg ploeg ploeg";
+    column-gap:8px;row-gap:2px;padding:10px 12px;border-top:1px solid var(--line)}
+  #app #wed-tabel tbody tr:first-child{border-top:0}
+  #app #wed-tabel tbody td{display:block;padding:0;border:0;background:none !important;white-space:normal;min-width:0;max-width:none}
+  #app #wed-tabel tbody tr.wed-kampioen{background:rgba(214,164,38,.17);box-shadow:inset 3px 0 0 #d4a017}
+  #app #wed-tabel tbody tr.wed-kampioen td:first-child{box-shadow:none}
+  #wed-tabel .wd-datum{grid-area:datum;font-weight:700;font-size:14px;color:var(--ink);align-self:center}
+  #app #wed-tabel .wd-uitslag{grid-area:uitslag;font-weight:700;align-self:center;white-space:nowrap}
+  #wed-tabel .wd-act{grid-area:act;align-self:center}
+  #wed-tabel .wd-act:empty{display:none}
+  #wed-tabel .wd-plaats{grid-area:plaats;font-weight:600;font-size:14px;color:var(--ink)}
+  #wed-tabel .wd-klasse{grid-area:klasse;font-size:12.5px;color:var(--slate)}
+  #wed-tabel .wd-soort{grid-area:soort;font-size:12.5px;color:var(--slate);margin-left:-2px}
+  #wed-tabel .wd-soort:not(:empty)::before{content:"· ";color:var(--line)}
+  #wed-tabel .wd-ploeg{grid-area:ploeg;margin-top:3px}
+  #wed-tabel .wd-ploeg .dim{display:none}
+  #wed-tabel .wed-edit{width:28px;height:28px;font-size:13px}
+}
