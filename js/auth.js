@@ -1614,9 +1614,13 @@ function renderOefeningen(){
     bk.innerHTML = OEF_ROL.map(([rol,lab])=>{
       const lijst=oefBeurt(rol);
       if(!lijst.length) return `<div class="oef-kaart"><h3>${lab}</h3><div class="oef-leeg">Geen gekwalificeerde leden.</div></div>`;
-      const rijen=lijst.map((x,i)=>`<tr class="${i===0?'nu':''}"><td class="oef-r"><span class="oef-rnr">${i+1}</span></td><td class="oef-n">${esc(oefNaam(x.l.id))}</td><td class="oef-l">${x.datum?oefDatumKlein(x.datum):'—'}</td><td class="oef-p">${x.punten}</td></tr>`).join('');
-      return `<div class="oef-kaart"><h3>${lab}</h3><table class="oef-tabel"><thead><tr><th class="oef-r">#</th><th>Naam</th><th class="oef-l">Laatste</th><th class="oef-p">Pnt</th></tr></thead><tbody>${rijen}</tbody></table></div>`;
+      // Compacte lijst: naam op één regel, daaronder 'laatst' klein; punten rechts. Top 5 zichtbaar, rest uitklapbaar.
+      const TOP=5;
+      const rijen=lijst.map((x,i)=>{const nm=oefNaam(x.l.id);return `<li class="oef-item${i===0?' nu':''}${i>=TOP?' oef-extra':''}"><span class="oef-rnr">${i+1}</span><span class="oef-wie"><span class="oef-nm" title="${esc(nm)}">${esc(nm)}</span><span class="oef-wanneer">${x.datum?'Laatst '+oefDatumKlein(x.datum):'Nog nooit'}</span></span><span class="oef-pt" title="${x.punten} punt${x.punten===1?'':'en'}">${x.punten}<small>p</small></span></li>`;}).join('');
+      const meer=lijst.length>TOP?`<button type="button" class="oef-meer" data-oefmeer>Toon alle ${lijst.length}</button>`:'';
+      return `<div class="oef-kaart"><h3><span class="oef-lab">${String(lab).replace('/','/<wbr>')}</span><span class="oef-aantal">${lijst.length}</span></h3><ol class="oef-lijst">${rijen}</ol>${meer}</div>`;
     }).join('');
+    if(!bk.dataset.meerBound){ bk.dataset.meerBound='1'; bk.addEventListener('click',e=>{const b=e.target.closest('[data-oefmeer]'); if(!b) return; const k=b.closest('.oef-kaart'); const open=k.classList.toggle('open'); b.textContent=open?'Toon minder':`Toon alle ${k.querySelectorAll('.oef-item').length}`;}); }
   }
   const tk=$('#oef-toevoegen'); if(tk) tk.hidden = !magOefen;
   const hist=$('#oef-historie'); if(!hist) return;
@@ -1855,6 +1859,14 @@ async function laadWedstrijden(){
   renderWedstrijden();
 }
 
+// Ploeg met positie per naam: B = bevelvoerder, C = chauffeur/pompbediener, 1–6 = nummer 1 t/m 6.
+// Lege posities vallen weg, maar elke naam houdt zijn eigen positie (dus geen verschuiving).
+const WED_POS = ['B','C','1','2','3','4','5','6'];
+const WED_POS_NAAM = ['Bevelvoerder','Chauffeur/pompbediener','Nummer 1','Nummer 2','Nummer 3','Nummer 4','Nummer 5','Nummer 6'];
+function wedPloegItems(w){
+  const pl = Array.isArray(w.ploeg) ? w.ploeg : [];
+  return pl.map((naam, i) => naam ? { pos: WED_POS[i] || String(i-1), rol: WED_POS_NAAM[i] || ('Positie '+(i+1)), naam: String(naam) } : null).filter(Boolean);
+}
 function renderWedstrijden(){
   const data = wedstrijden;
   const sel = $('#wed-jaar'); const body = $('#wed-body');
@@ -1973,8 +1985,9 @@ function renderWedstrijden(){
     const uitslag = (w.uitslag===null || w.uitslag===undefined || w.uitslag==='') ? '–'
       : (n!==null ? `${med?med+' ':''}${n}e` : esc(String(w.uitslag)));
     const pl = Array.isArray(w.ploeg) ? w.ploeg.filter(Boolean) : [];
-    // Compact: ploeg als één doorlopende regel namen i.p.v. losse labels onder elkaar.
-    const ploeg = pl.length ? `<span class="wed-ploegtekst">${pl.map(esc).join('<span class="sc"> · </span>')}</span>` : '<span class="dim">–</span>';
+    // Compact: ploeg als één doorlopende regel, met per naam de positie (B, C, 1, 2 …).
+    const pi = wedPloegItems(w);
+    const ploeg = pi.length ? `<span class="wed-ploegtekst">${pi.map(x=>`<span class="wed-p" title="${esc(x.rol)}"><span class="wed-pos">${esc(x.pos)}</span>${esc(x.naam)}</span>`).join('<span class="sc"> · </span>')}</span>` : '<span class="dim">–</span>';
     const acties = magBeheer ? `<button class="icoon wed-edit" data-wedit="${w.id}" title="Bewerken" aria-label="Bewerken">✎</button>` : '';
     const kampioen = String(w.soort||'').trim().toLowerCase()==='landelijk' && String(w.uitslag)==='1';
     return `<tr class="${kampioen?'wed-kampioen':''}" title="${kampioen?'Landskampioen':''}">
@@ -2082,8 +2095,8 @@ function openWedInfo(key){
       const n = wedEindNum(w.uitslag); const med = wedMedaille(n);
       const uit = (w.uitslag==null || w.uitslag==='') ? '–' : (n!==null ? `${med?med+' ':''}${n}e` : esc(String(w.uitslag)));
       const kamp = isLand(w) && String(w.uitslag)==='1';
-      const pl = Array.isArray(w.ploeg) ? w.ploeg.filter(Boolean) : [];
-      const ploeg = pl.length ? `<div class="wi-ploeg">${pl.map(nm=>`<span class="wed-naam">${esc(nm)}</span>`).join('')}</div>` : '';
+      const pi = wedPloegItems(w);
+      const ploeg = pi.length ? `<div class="wi-ploeg">${pi.map(x=>`<span class="wed-naam" title="${esc(x.rol)}"><span class="wed-pos">${esc(x.pos)}</span>${esc(x.naam)}</span>`).join('')}</div>` : '';
       const klasse = w.klasse ? `<span class="wi-klasse">${esc(w.klasse)}</span>` : '';
       const foto = w.foto_url ? `<button type="button" class="wi-foto" data-beeld="${esc(w.foto_url)}" title="Ploegfoto vergroten"><img src="${esc(w.foto_url)}" alt="Ploegfoto" loading="lazy"></button>` : '';
       return `<div class="wi-rij${kamp?' wed-kampioen':''}"><div class="wi-kop"><span class="wi-jaar">${esc(jaar)}</span><span class="wi-plaats">${kamp?'🏆 ':''}${esc(w.plaats||'')}</span>${klasse}<span class="wi-uit">${uit}</span></div>${ploeg}${foto}</div>`;

@@ -876,3 +876,44 @@ tr.sync-rij td{background:#FFFBEF}
   #wed-tabel .wd-ploeg .dim{display:none}
   #wed-tabel .wed-edit{width:28px;height:28px;font-size:13px}
 }
+
+/* Positie-aanduiding in de ploeg (B, C, 1–6) + legenda */
+.wed-p{white-space:nowrap}
+.wed-pos{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 3px;margin-right:4px;border-radius:4px;background:var(--surface);border:1px solid var(--line);color:var(--slate);font-size:10px;font-weight:700;line-height:1;vertical-align:1px;box-sizing:border-box}
+.wed-naam .wed-pos{background:var(--white)}
+.wed-legenda{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.wed-leg-kop{font-size:12px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.wed-leg-rij{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink)}
+.wed-legenda .wed-pos{background:var(--white)}
+
+/* Beurtvolgorde oefeningen: compacte lijst i.p.v. tabel */
+.oef-beurt-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.oef-kaart{padding:12px 12px 8px}
+.oef-kaart h3{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 8px}
+.oef-aantal{margin-left:auto;font-size:11px;font-weight:700;color:var(--slate);background:var(--surface);border-radius:999px;padding:1px 8px}
+.oef-lijst{list-style:none;margin:0;padding:0}
+.oef-item{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 6px;border-top:1px solid var(--line)}
+.oef-item:first-child{border-top:0}
+.oef-item.nu{background:#FBF4F2;border-radius:8px;border-top-color:transparent}
+.oef-item.nu+.oef-item{border-top-color:transparent}
+.oef-item .oef-rnr{width:22px;height:22px}
+.oef-item.nu .oef-rnr{background:var(--red);color:#fff}
+.oef-wie{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.oef-nm{font-weight:600;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oef-wanneer{font-size:12px;color:var(--slate);white-space:nowrap}
+.oef-pt{font-weight:700;font-size:14px;color:var(--ink);white-space:nowrap}
+.oef-pt small{font-size:11px;font-weight:600;color:var(--slate);margin-left:1px}
+.oef-extra{display:none}
+.oef-kaart.open .oef-extra{display:grid}
+.oef-meer{display:block;width:100%;margin-top:6px;padding:6px;border:0;border-top:1px solid var(--line);background:none;color:var(--red);font-size:13px;font-weight:600;cursor:pointer}
+@media (max-width:700px){
+  .oef-beurt-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .oef-kaart h3 .oef-lab{min-width:0}
+  .oef-kaart{padding:10px 8px 6px}
+  .oef-kaart h3{font-size:13px}
+  .oef-item{grid-template-columns:18px minmax(0,1fr) auto;gap:6px;padding:5px 4px}
+  .oef-item .oef-rnr{width:18px;height:18px;font-size:11px}
+  .oef-nm{font-size:13px;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;word-break:normal}
+  .oef-wanneer{font-size:11px}
+}
+@media (max-width:380px){ .oef-beurt-grid{grid-template-columns:1fr} }
