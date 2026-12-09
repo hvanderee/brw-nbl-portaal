@@ -522,13 +522,20 @@ const kortMelding = s => {
 
 function renderMijn(rows, corr){
   const jaar = jaarAms(new Date());
-  // Alarmeringen die nog op synchronisatie wachten: jouw opkomst daarbij is nog niet bekend.
-  const ms = $("#mijn-sync"), TS = (window.NBL_DATA && Array.isArray(window.NBL_DATA.te_synchroniseren)) ? window.NBL_DATA.te_synchroniseren : [];
-  if(ms){
-    ms.hidden = !TS.length;
-    if(TS.length) ms.innerHTML = `<b>Nog te synchroniseren:</b> ${TS.map(c=>`${new Date(c.datum).toLocaleDateString("nl-NL",{day:"numeric",month:"short"})} ${esc(c.tijd)} · ${esc(c.melding||"Alarmering")}`).join("; ")}. `
-      + `Deze ${TS.length===1?"uitruk staat":"uitrukken staan"} nog niet in je lijst en cijfers: je opkomst volgt zodra de gegevens uit Veiligheidspaspoort binnen zijn.`;
-  }
+  // Alarmeringen die nog op synchronisatie wachten (automatisch uit P2000): staan als regel in de tabel,
+  // met "Nog te synchroniseren" bij Mijn functie en Opkomst. Tellen niet mee in je eigen cijfers.
+  const ms = $("#mijn-sync"); if(ms) ms.hidden = true;
+  const SYNC = ((window.NBL_DATA && Array.isArray(window.NBL_DATA.te_synchroniseren)) ? window.NBL_DATA.te_synchroniseren : [])
+    .filter(c => c.datum && Number(String(c.datum).slice(0,4)) === jaar);
+  const SYNCPIL = '<span class="opk opk-sync" title="Volgt zodra de gegevens uit Veiligheidspaspoort binnen zijn">Nog te synchroniseren</span>';
+  const syncRijen = SYNC.map(c => `<tr class="syncrow" title="Automatisch binnengekomen via P2000; jouw functie en opkomst volgen na synchronisatie met Veiligheidspaspoort">
+      <td>${nlDatKort(c.datum)}<span class="pct">${esc(c.tijd||"")}</span></td>
+      <td><span class="prio ${esc(c.prio)}">${esc(c.prio)}</span></td>
+      <td>${esc(c.melding||"Alarmering")}${c.ts&&c.veb?' <span class="kw">TS + VEB</span>':c.veb?' <span class="kw">VEB</span>':''}</td>
+      <td>${c.plaats?esc(c.plaats):'<span class="dim">–</span>'}</td>
+      <td>${SYNCPIL}</td>
+      <td class="r">${SYNCPIL}</td>
+    </tr>`).join("");
   corr = corr || { toevoegen:[], verwijderen:[] };
   // Handmatige correcties (Excel-leidend):
   //  - verwijderen: VP-regels die niet in de NBL-Excel horen (OBL/buurpost) of een afwijkende status
@@ -584,18 +591,18 @@ function renderMijn(rows, corr){
   const kp = $("#mijn-kpis"); if(kp) kp.innerHTML = kpis.map(k=>`<div class="kaart kpi"><div class="label">${k[0]}</div><div class="waarde">${k[1]}</div><div class="sub">${k[2]}</div></div>`).join("");
   const bron = $("#mijn-bron"); const body = $("#mijn-body"); if(!body) return;
   if(!rows.length){
-    if(bron) bron.textContent = "";
-    body.innerHTML = `<tr><td colspan="6" style="color:var(--slate)">Nog geen uitrukken in ${jaar} gekoppeld. Draai de VP-sync, of controleer of je account-mailadres aan je ploeglid (met VP-id) gekoppeld is.</td></tr>`;
+    if(bron) bron.textContent = SYNC.length ? SYNC.length+" nog te synchroniseren" : "";
+    body.innerHTML = syncRijen || `<tr><td colspan="6" style="color:var(--slate)">Nog geen uitrukken in ${jaar} gekoppeld. Draai de VP-sync, of controleer of je account-mailadres aan je ploeglid (met VP-id) gekoppeld is.</td></tr>`;
     return;
   }
-  if(bron) bron.textContent = rows.length+" uitrukken in "+jaar+" · "+uitgerukt.length+" uitgerukt";
+  if(bron) bron.textContent = rows.length+" uitrukken in "+jaar+" · "+uitgerukt.length+" uitgerukt"+(SYNC.length?" · "+SYNC.length+" nog te synchroniseren":"");
   // Incidenten die met meerdere voertuigen uitrukten: markeer per regel het voertuig (TS/VEB),
   // zodat de twee aparte uitrukken van hetzelfde incident niet als dubbeling ogen.
   const perGid = new Map(); rows.forEach(r=>{ const g=r.incident&&r.incident.gebeurtenis_id; if(g!=null) perGid.set(g,(perGid.get(g)||0)+1); });
   const voertuig = r=>{ const i=r.incident, arr=i&&Array.isArray(i.eenheden)?i.eenheden:null; if(!arr||r.eenheid_id==null) return "";
     const u=arr.find(e=>String(e.id)===String(r.eenheid_id)); const nm=u&&String(u.eenheid_naam||""); if(!nm) return "";
     if(/5231$/.test(nm)) return "TS"; if(/5221$/.test(nm)) return "VEB"; return ""; };
-  body.innerHTML = rows.map(r=>{ const i=r.incident, dt=new Date(i.begin_op), isUit = r.opkomst===3, hm = !!r._handmatig;
+  body.innerHTML = syncRijen + rows.map(r=>{ const i=r.incident, dt=new Date(i.begin_op), isUit = r.opkomst===3, hm = !!r._handmatig;
     const g=i&&i.gebeurtenis_id; const vt=(g!=null&&perGid.get(g)>1)?voertuig(r):"";
     const mld = (i.object_functie && i.object_functie!=="Onbekend") ? i.object_functie : (i.classificatie || "Melding");
     const loc = `${esc(i.street_full||"–")}${i.city_name?`<span class="pct">${esc(i.city_name)}</span>`:""}`;
