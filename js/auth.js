@@ -2085,6 +2085,7 @@ bind('#overlay-wed','click', e => { if(e.target === $('#overlay-wed')) sluitWedF
 
 /* --- KPI-info: landelijke finales / titels --- */
 // Detail achter KPI 'Gem. per jaar': staafjes per jaar + lijst per jaar (nieuwste boven) met podiumplekken.
+const WED_CORONA = new Set([2020, 2021]);   // coronajaren: (vrijwel) geen wedstrijden georganiseerd
 function openWedJaren(){
   const perJ = {};
   wedstrijden.forEach(w => { const j = (w.datum||'').slice(0,4); if(!j) return; const r = perJ[j] || (perJ[j] = { n:0, p1:0, p2:0, p3:0 }); r.n++; const u = String(w.uitslag); if(u==='1') r.p1++; else if(u==='2') r.p2++; else if(u==='3') r.p3++; });
@@ -2095,13 +2096,16 @@ function openWedJaren(){
   let bars = '';
   for(let j = van; j <= tot; j++){
     const n = perJ[j] ? perJ[j].n : 0, lab = (j%5===0 || (j===van && j%5<4) || (j===tot && j%5>1));
-    bars += `<div class="wj-k" title="${j}: ${n} wedstrijd${n===1?'':'en'}"><span class="wj-n">${n||''}</span><span class="wj-b" style="height:${n ? `max(3px, calc((100% - 30px) * ${(n/mx).toFixed(3)}))` : '0'}"></span><span class="wj-j">${lab ? "'"+String(j).slice(2) : ''}</span></div>`;
+    const cor = WED_CORONA.has(j);
+    bars += `<div class="wj-k${cor?' corona':''}" title="${j}: ${n} wedstrijd${n===1?'':'en'}${cor?' — coronajaar, (vrijwel) geen wedstrijden georganiseerd':''}"><span class="wj-n">${n||''}</span><span class="wj-b" style="height:${n ? `max(3px, calc((100% - 30px) * ${(n/mx).toFixed(3)}))` : '0'}"></span><span class="wj-j">${lab ? "'"+String(j).slice(2) : ''}</span></div>`;
   }
-  const rijen = js.slice().reverse().map(j => { const r = perJ[j]; const pod = [r.p1?`🥇${r.p1}`:'', r.p2?`🥈${r.p2}`:'', r.p3?`🥉${r.p3}`:''].filter(Boolean).join(' ');
-    return `<div class="wj-rij"><span class="wj-jaar">${j}</span><span class="wj-aant">${r.n} wedstrijd${r.n===1?'':'en'}</span><span class="wj-pod">${pod}</span></div>`; }).join('');
+  // Coronajaren zonder wedstrijden toch als regel tonen, zodat het gat verklaard is.
+  const lijstJ = [...new Set([...js, ...[...WED_CORONA].filter(j => j>=van && j<=tot)])].sort((a,b)=>b-a);
+  const rijen = lijstJ.map(j => { if(!perJ[j]) return `<div class="wj-rij wj-cor"><span class="wj-jaar">${j}</span><span class="wj-aant">Geen wedstrijden</span><span class="wj-pod wj-cortag">corona</span></div>`; const r = perJ[j]; const pod = [r.p1?`🥇${r.p1}`:'', r.p2?`🥈${r.p2}`:'', r.p3?`🥉${r.p3}`:''].filter(Boolean).join(' ');
+    return `<div class="wj-rij"><span class="wj-jaar">${j}</span><span class="wj-aant">${r.n} wedstrijd${r.n===1?'':'en'}</span><span class="wj-pod">${WED_CORONA.has(j)?'<span class="wj-cortag">corona</span> ':''}${pod}</span></div>`; }).join('');
   $('#wi-titel').textContent = 'Wedstrijden per jaar';
   $('#wi-sub').textContent = `Gemiddeld ${Math.round(wedstrijden.length/js.length)} per jaar over ${js.length} jaar (${van}–${tot}). Meeste: ${perJ[beste].n} in ${beste}.`;
-  $('#wi-body').innerHTML = `<div class="wj-graf">${bars}</div><div class="wj-lijst">${rijen}</div>`;
+  $('#wi-body').innerHTML = `<div class="wj-graf">${bars}</div><div class="wj-leg"><span class="wj-legblok"></span>Coronajaren 2020–2021: (vrijwel) geen wedstrijden georganiseerd</div><div class="wj-lijst">${rijen}</div>`;
   $('#overlay-wedinfo').hidden = false;
 }
 function openWedInfo(key){

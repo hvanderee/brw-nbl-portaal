@@ -950,3 +950,9 @@ tr.sync-rij td{background:#FFFBEF}
 .wj-aant{color:var(--ink)}
 .wj-pod{white-space:nowrap;font-size:13px;letter-spacing:.02em}
 .wj-graf{padding-right:4px}
+/* Coronajaren gearceerd in 'Wedstrijden per jaar' */
+.wj-k.corona{background:repeating-linear-gradient(135deg,rgba(100,110,120,.18) 0 4px,transparent 4px 8px);border-radius:3px 3px 0 0}
+.wj-leg{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--slate);margin:0 0 8px;flex:0 0 auto}
+.wj-legblok{width:14px;height:12px;border-radius:2px;background:repeating-linear-gradient(135deg,rgba(100,110,120,.35) 0 3px,transparent 3px 6px);border:1px solid var(--line)}
+.wj-cortag{font-size:11px;font-weight:600;color:var(--slate);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 7px}
+.wj-rij.wj-cor .wj-aant{color:var(--slate);font-style:italic}
