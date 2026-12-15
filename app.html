@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ploegportaal — Brandweer Nieuw-Beijerland</title>
+<meta http-equiv="refresh" content="0; url=./">
+<script>
+/* Het portaal staat nu op de hoofdpagina. Oude links (uitnodigings- en
+   herstelmails) wezen naar app.html; we sturen die door naar de root en
+   behouden daarbij de #-tokens voor wachtwoord instellen / herstellen. */
+location.replace('./' + location.hash);
+</script>
+<style>
+  body{font-family:'Inter',system-ui,Arial,sans-serif;background:#F3F5F4;color:#111820;
+       display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center}
+  a{color:#272C81}
+</style>
+</head>
+<body>
+  <p>Je wordt doorgestuurd naar het ploegportaal…<br>
+  <a id="l" href="./">Klik hier als dat niet vanzelf gebeurt.</a></p>
+  <script>document.getElementById('l').href = './' + location.hash;</script>
+</body>
+</html>
