@@ -2494,6 +2494,11 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
   const el = (id) => document.getElementById(id);
   const lk = el('lichtkrant'); if(!lk) return;
   let scope = 'nbl', timer = null, klokTimer = null;
+  // Tijd altijd in Nederlandse tijd tonen, ook als de tv op een andere tijdzone staat (bijv. UTC).
+  // klokCorrectie: verschil tussen de klok van het apparaat en de servertijd, voor een tv met een verkeerde klok.
+  let klokCorrectie = 0;
+  const NL_FMT = new Intl.DateTimeFormat('nl-NL', { timeZone:'Europe/Amsterdam', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23' });
+  function nlDelen(d){ const o = {}; for(const x of NL_FMT.formatToParts(d)) o[x.type] = x.value; if(o.hour === '24') o.hour = '00'; return o; }
   const FUNC = SUPABASE_URL + '/functions/v1/ploeg_beheer';
   const pad = (n) => String(n).padStart(2,'0');
   const lkEsc = (s) => { const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; };
@@ -2567,11 +2572,11 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
   }
 
   function tekenKlok(){
-    const d = new Date();
+    const p = nlDelen(new Date(Date.now() + klokCorrectie));
     const k = el('lk-klok'); if(!k) return;
     const da = k.querySelector('.lk-datum'), ti = k.querySelector('.lk-tijd');
-    if(da) da.textContent = `${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}`;
-    if(ti) ti.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    if(da) da.textContent = `${p.day}-${p.month}-${p.year}`;
+    if(ti) ti.textContent = `${p.hour}:${p.minute}:${p.second}`;
   }
   function zetScope(s){
     scope = ['nbl','zhz','rr'].includes(s) ? s : 'nbl';
@@ -2579,10 +2584,11 @@ $$('#nieuws-filter button').forEach(b => b.onclick = () => {
     clampDienst();
     bouwDienstBalk();
   }
-  function tijdKort(iso){ try{ const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }catch(e){ return ''; } }
+  function tijdKort(iso){ try{ const p = nlDelen(new Date(iso)); return `${p.hour}:${p.minute}:${p.second}`; }catch(e){ return ''; } }
 
   async function fetchScope(sc){
     const r = await fetch(FUNC, { method:'POST', headers:{ 'Content-Type':'application/json', 'apikey':SUPABASE_KEY, 'Authorization':'Bearer '+SUPABASE_KEY }, body: JSON.stringify({ action:'p2000_live', scope: sc }) });
+    try{ const sd = Date.parse(r.headers.get('date') || ''); if(isFinite(sd)){ const c = sd - Date.now(); klokCorrectie = Math.abs(c) > 90000 ? c : 0; } }catch(e){}
     const j = await r.json();
     return j || null;
   }
