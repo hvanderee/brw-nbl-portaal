@@ -258,8 +258,23 @@ async function laadAggregaten(){
     const { data } = await supabase.from('uitruk_aggregaten').select('data').eq('id', 1).maybeSingle();
     const a = data && data.data; if(!a) return;
     // Veiligheid: alleen overlayen als er echt cijfers zijn (anders statische cijfers laten staan).
-    if(!a.meta || !a.meta.n_uitrukken || !(a.leden && a.leden.length)) return;
+    // Een nieuw jaar met (nog) 0 uitrukken is géén lege payload: dan juist wél overnemen (jaarwisseling).
+    const nieuwJaar = a.jaar != null && window.NBL_DATA && Number(a.jaar) > Number(window.NBL_DATA.jaar);
+    if(!a.meta || !(a.leden && a.leden.length) || (!a.meta.n_uitrukken && !nieuwJaar)) return;
     const B = window.NBL_BESCHIKBAARHEID, D = window.NBL_DATA;
+    // Jaarwisseling: de statische cijfers horen bij het vorige jaar. Zet het lopende jaar op nul zodat
+    // het portaal per 1 januari leeg begint; het vorige jaar komt live terug als vergelijking.
+    if(D && nieuwJaar){
+      D.jaar = Number(a.jaar);
+      if(D.uitrukken_per_maand) D.uitrukken_per_maand.dit_jaar = Array(12).fill(null);
+      D.prioriteit = [['P1',0],['P2',0]];
+      D.dagdeel = [['Ochtend',0],['Middag',0],['Avond',0],['Nacht',0]];
+      D.plaatsen = []; D.meldingstypen = []; D.meldingstypen_groepen = []; D.recente_uitrukken = [];
+      D.uitruktijd_per_maand = Array(12).fill(null);
+      D.uitruktijd_spreiding = { n:0, streef:(D.norm&&D.norm.uitruktijd_min)||4, histogram:[], mediaan_tekst:'–', p90_tekst:'–', gemiddeld_tekst:'–', binnen_streef_pct:0 };
+      D.opkomst = { gemiddeld:0, norm:6, min:0, max:0, verdeling:[] };
+      window.__nblSyncBasis = null;
+    }
     // Bij herladen eerst terug naar de basisstand, zodat nog-te-synchroniseren uitrukken nooit dubbel tellen.
     const SYNCVELDEN = ['uitrukken_per_maand','prioriteit','dagdeel','plaatsen','recente_uitrukken','uitrukken_per_jaar','meldingstypen','meldingstypen_groepen'];
     if(D){

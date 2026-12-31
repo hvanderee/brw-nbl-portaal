@@ -77,7 +77,7 @@ function teken(){
 
   const dj=D.uitrukken_per_maand.dit_jaar, vj=D.uitrukken_per_maand.vorig_jaar, n=dj.filter(v=>v!=null).length;
   const tot=dj.reduce((a,v)=>a+(v||0),0), vtot=vj.slice(0,n).reduce((a,v)=>a+v,0);
-  const tijden=D.uitruktijd_per_maand.filter(v=>v!=null), gem=tijden.reduce((a,v)=>a+v,0)/tijden.length;
+  const tijden=D.uitruktijd_per_maand.filter(v=>v!=null), gem=tijden.length?tijden.reduce((a,v)=>a+v,0)/tijden.length:null;
   // Vergelijking met vorig jaar: absoluut verschil + percentage. Met D.vorig_tot_vandaag (server) exact
   // t/m dezelfde kalenderdag; anders op hele maanden (dan staat er "zelfde maanden").
   function vergelijkTekst(nu, vorigMaanden){
@@ -91,7 +91,7 @@ function teken(){
   const kpis=[
     ["Uitrukken "+D.jaar, tot, vergelijkTekst(tot, vtot)
       + ((D.te_synchroniseren||[]).length ? `<br><span class="sync-label">${D.te_synchroniseren.length} nog te synchroniseren</span>` : "")],
-    ["Gem. uitruktijd (P1)", fmtMin(gem), `P1-streefwaarde ${fmtMin(D.norm.uitruktijd_min)} · excl. reanimatie`],
+    ["Gem. uitruktijd (P1)", gem==null?"–":fmtMin(gem), `P1-streefwaarde ${fmtMin(D.norm.uitruktijd_min)} · excl. reanimatie`],
     (nt
       ? ["Bezetting vandaag", `<span style="color:${TIERKLEUR[nt.tier]}">${TIERKORT[nt.tier]}</span>`, `${nt.koppen}${nt.aspirant?` + ${nt.aspirant} asp`:""}`]
       : ["TS bezet", (B?B.ts_bezet_pct:D.beschikbaarheid_30d_pct)+"%", B?`Van de tijd, afgelopen ${B.periode_dagen} dagen`:"Van de tijd, afgelopen 30 dagen"]),
@@ -418,12 +418,12 @@ function widgets(){
   if(D.dagdeel) balken("dagdeel",D.dagdeel);
   if(D.prioriteit) balken("prioriteit",D.prioriteit);
   if(D.opkomst){ const o=D.opkomst, box=$("#opkomst");
-    if(box){ const mx=Math.max(...o.verdeling.map(r=>r[1]))||1;
+    if(box){ const mx=Math.max(1,...o.verdeling.map(r=>r[1]));
       box.innerHTML=`<div class="tegel" style="margin-bottom:16px"><div class="nm">Gemiddelde opkomst op de TS</div><div class="vl">${String(o.gemiddeld).replace(".",",")} <span>/ ${o.norm} norm</span></div><div class="balk"><i style="width:${Math.min(100,o.gemiddeld/o.norm*100)}%"></i></div></div>`
         +`<p class="uitleg" style="margin:0 0 8px">Aantal man op de TS per uitruk</p>`
         +o.verdeling.map(([k,v])=>`<div class="type"><div class="rij"><span>${k} man</span><b>${v}×</b></div><div class="balk"><i style="width:${Math.max(2,v/mx*100)}%"></i></div></div>`).join(""); } }
   if(D.uitruktijd_spreiding){ const sp=D.uitruktijd_spreiding, box=$("#spreiding");
-    if(box){ const mx=Math.max(...sp.histogram.map(r=>r[1]))||1;
+    if(box){ const mx=Math.max(1,...sp.histogram.map(r=>r[1]));
       box.innerHTML=`<div class="duo" style="margin-bottom:16px"><div class="tegel"><div class="nm">Helft binnen (mediaan)</div><div class="vl">${sp.mediaan_tekst}</div></div><div class="tegel"><div class="nm">9 op 10 binnen (p90)</div><div class="vl">${sp.p90_tekst}</div></div></div>`
         +`<p class="uitleg" style="margin:0 0 8px">Verdeling van ${sp.n} uitrukken · ${sp.binnen_streef_pct}% binnen de streefwaarde (${fmtMin(sp.streef)})</p>`
         +sp.histogram.map(([k,v])=>{ const goed=k==="< 4 min"; return `<div class="type"><div class="rij"><span>${k}</span><b>${v}×</b></div><div class="balk"><i style="width:${Math.max(2,v/mx*100)}%${goed?';background:var(--ink)':''}"></i></div></div>`; }).join(""); } }
