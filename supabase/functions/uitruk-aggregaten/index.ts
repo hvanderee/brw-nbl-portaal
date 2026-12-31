@@ -526,7 +526,8 @@ Deno.serve(async (req) => {
     };
 
     // Veiligheid: nooit lege cijfers wegschrijven (zou de goede cijfers in het portaal overschrijven).
-    if (!n || !ledenUit.length) return json({ ok: false, error: "Geen uitrukdata gevonden — niets weggeschreven." }, 200);
+    // Uitzondering: per 1 januari is het nieuwe jaar terecht leeg zolang het vorige jaar cijfers heeft.
+    if (!ledenUit.length || (!n && !jaar_vorig)) return json({ ok: false, error: "Geen uitrukdata gevonden — niets weggeschreven." }, 200);
 
     const bijgewerkt = new Intl.DateTimeFormat("sv-SE", { timeZone: AMS, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date()).replace(" ", "T");
     const payload = { bijgewerkt, jaar: JAAR, meta: { ...meta, gem }, leden: ledenUit, ploeg: ploegOut, concepten };
