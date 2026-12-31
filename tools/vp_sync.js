@@ -55,14 +55,16 @@ const CFG = {
       // gesorteerd, dus we stoppen zodra we een ouder jaar bereiken. VP accepteert niet overal 'skip',
       // dus we ontdekken zelf welke paginering werkt (skip / page / offset).
       const HUIDIG = new Date().getFullYear();
+      // Ondergrens: 1 januari van dit jaar, maar altijd minstens de laatste 60 dagen. Zo komen
+      // uitrukken van eind december na de jaarwisseling ook nog mee (dubbele worden in de database overgeslagen).
+      const GRENS = new Date(Math.min(new Date(HUIDIG, 0, 1).getTime(), Date.now() - 60 * 864e5));
       const seen = new Set();
       const ids = [];
       let klaar = false, paginatie_dbg = null;
       const firstOf = arr => (arr && arr[0]) ? (arr[0].gebeurtenis_id || arr[0].id) : null;
       // voegt een pagina toe; returnt aantal nieuwe ids; zet klaar=true bij een ouder jaar
       const voegToe = arr => { let n = 0; for (const x of arr) {
-          const jaar = x.begin_op ? new Date(x.begin_op).getFullYear() : null;
-          if (jaar != null && jaar < HUIDIG) { klaar = true; continue; }
+          if (x.begin_op && new Date(x.begin_op) < GRENS) { klaar = true; continue; }
           const gid = x.gebeurtenis_id || x.id; if (gid && !seen.has(gid)) { seen.add(gid); ids.push(gid); n++; } }
         return n; };
       const sz = 25;
@@ -75,13 +77,13 @@ const CFG = {
       // pagina 1
       let R = await g('/api/incidenten/incidenten?take=' + sz + '&skip=0');
       let arr = lijst(R); const eerste1 = firstOf(arr);
-      voegToe(arr); log('Incidenten van ' + HUIDIG + '… ' + ids.length);
+      voegToe(arr); log('Incidenten sinds ' + GRENS.toLocaleDateString('nl-NL') + '… ' + ids.length);
       // werkende strategie zoeken (pagina 2 moet ánder eerste id geven)
       let strat = null;
       if (!klaar && arr.length >= sz) {
         for (const s of strategieen) {
           try { const R2 = await g('/api/incidenten/incidenten' + s(sz)); const a2 = lijst(R2);
-            if (a2.length && firstOf(a2) !== eerste1) { strat = s; paginatie_dbg = s(sz); voegToe(a2); log('Incidenten van ' + HUIDIG + '… ' + ids.length); break; }
+            if (a2.length && firstOf(a2) !== eerste1) { strat = s; paginatie_dbg = s(sz); voegToe(a2); log('Incidenten sinds ' + GRENS.toLocaleDateString('nl-NL') + '… ' + ids.length); break; }
           } catch (e) {}
         }
       }
@@ -92,7 +94,7 @@ const CFG = {
           const Rn = await g('/api/incidenten/incidenten' + strat(sk)); const an = lijst(Rn);
           if (!an.length) break;
           const voor = ids.length; voegToe(an);
-          log('Incidenten van ' + HUIDIG + '… ' + ids.length);
+          log('Incidenten sinds ' + GRENS.toLocaleDateString('nl-NL') + '… ' + ids.length);
           if (ids.length === voor) break;        // niets nieuws meer
           if (an.length < sz) break;             // laatste pagina
           sk += sz;
